@@ -6,7 +6,7 @@ Read [DEVELOPERS.md](DEVELOPERS.md) for setup and tests. Reproduce defects with 
 
 ### Issue tracker
 
-Track issues locally in `.scratch/`. See `docs/agents/issue-tracker.md`.
+Track issues in GitHub Issues. Keep exploratory work in `.scratch/`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

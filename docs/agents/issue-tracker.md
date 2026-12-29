@@ -1,12 +1,5 @@
-# Local Markdown issues
+# Issue tracker
 
-Keep each feature under `.scratch/<feature>/`. Store its specification in
-`spec.md` and each ticket in `issues/NN-<slug>.md`, starting at 01.
+Use [GitHub Issues](https://github.com/forbish/win-volume-calc/issues) for bugs and feature requests. Record acceptance criteria, blockers and verification on the issue. Link the corresponding pull request.
 
-Create and fetch tickets locally. Record triage in a `Status:` field using
-`triage-labels.md`. Append discussion under `## Comments`.
-
-For wayfinding, keep `map.md` alongside `issues/`. Record the question,
-type and blocking ticket numbers in each ticket. Claim the first open,
-unblocked ticket in numerical order. Set its status to `claimed`, then
-`resolved` once answered. Add `## Answer` and link it from the map.
+Keep local experiments, lab output and unpublished notes in `.scratch/`. Never upload that directory.
