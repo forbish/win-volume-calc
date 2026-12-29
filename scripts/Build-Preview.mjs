@@ -16,5 +16,5 @@ const html = read("index.html")
   .replace("script-src 'self'", "script-src " + hash(script))
   .replace("style-src 'self'", "style-src " + hash(css))
   .replace("img-src 'self'", "img-src data:");
-mkdirSync(".scratch/review", { recursive: true });
-writeFileSync(".scratch/review/preview.html", html);
+mkdirSync("build/preview", { recursive: true });
+writeFileSync("build/preview/preview.html", html);
