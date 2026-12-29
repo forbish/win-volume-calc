@@ -11,3 +11,17 @@ output/
 
 # The static site is source, even when a global ignore excludes dist.
 !/dist/
+
+# Local environment and credentials. Commit only sanitized examples.
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+!.env.template
+!.env.*.template
+
+# Desktop metadata
+.DS_Store
+Thumbs.db
