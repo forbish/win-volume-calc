@@ -12,11 +12,11 @@
           "source": "workflows/deploy-static-pages.yml",
           "target": ".github/workflows/deploy-static-pages.yml",
           "digest": "sha256:b1666a7cb3c8b08d7535bdc0bc4dd6b71e0e51324e0e86555acfd7ed10810b5d",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/5c81e9aa01c5af69d8ed26ce555cce6934b8c727/workflows/deploy-static-pages.yml"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/7e0919683ce5ce7f0d2e5603e1092c928c274f39/workflows/deploy-static-pages.yml"
         }
       ],
       "currentValue": "library",
-      "currentDigest": "5c81e9aa01c5af69d8ed26ce555cce6934b8c727",
+      "currentDigest": "7e0919683ce5ce7f0d2e5603e1092c928c274f39",
       "datasource": "git-refs",
       "versioning": "git",
       "depName": "forbish/repo-template-static-pages",

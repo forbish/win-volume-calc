@@ -39,7 +39,7 @@ Run them from the project root only with explicit approval. Use one disposable d
 ## Delivery
 
 [Verify calculator](.github/workflows/verify.yml) runs one job on pull requests
-to main and on manual dispatch. It runs the tests and validates the static
+to main and on manual dispatch. It checks the Contractor digest, runs the tests and validates the static
 site with the Node version in `.node-version`. Pushes alone trigger no workflow.
 
 For publication, configure Pages to use GitHub Actions and restrict the
