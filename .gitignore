@@ -3,11 +3,8 @@ build/
 *.vhdx
 *.vhd
 *.log
-review/
 output/
-HANDOVER.md
 .playwright-cli/
-/.scratch/
 *.avhdx
 *.avhd
 *.credential.xml

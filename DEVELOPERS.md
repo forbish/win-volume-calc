@@ -8,7 +8,7 @@ Use Node.js 24, npm and Python 3. From the repository root, run
 npm run dev
 ```
 
-Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Python serves `dist/` directly. No build or dependency installation is required. The offline HTML in `.scratch/review/` is a snapshot for local review only.
+Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Python serves `dist/` directly. No build or dependency installation is required. The offline HTML in `build/preview/` is a snapshot for local review only.
 
 ## Validation
 
@@ -25,7 +25,7 @@ With the server running, make playwright resolvable through NODE_PATH and run
 pointing to axe.min.js for accessibility checks. Browser executable paths
 can be supplied as FIREFOX_BIN, WEBKIT_BIN or CHROMIUM_BIN.
 
-Run `node scripts/Build-Preview.mjs` to refresh `.scratch/review/preview.html`. Test this
+Run `node scripts/Build-Preview.mjs` to refresh `build/preview/preview.html`. Test this
 offline snapshot separately from the HTTP preview. The current browser
 suite covers allocation selection, ReFS shrink exclusion, operation changes,
 theme, simulated clipboard writes, keyboard focus, forced colours and responsive widths from 320 to 1280 CSS pixels. At 320 px it also checks reflow with the root text size doubled. With axe-core available it scans light and dark Create, Expand, Shrink and invalid input.
@@ -33,6 +33,7 @@ theme, simulated clipboard writes, keyboard focus, forced colours and responsive
 ## Windows lab
 
 See [measurement evidence](docs/measurements.md) for the Windows test methodology and results.
+Before creating local lab files, follow the [local setup](docs/agents/issue-tracker.md#local-setup) for this clone.
 Exploratory scripts and test plans live locally in `.scratch/windows-lab/` and are excluded from Git and Pages.
 Run them from the project root only with explicit approval. Use one disposable dynamic VHDX at a time in the isolated VM, verify cleanup after each test and keep credentials outside the project.
 
