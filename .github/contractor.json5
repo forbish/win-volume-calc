@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/forbish/contractor/15389d635fc5c21d622d0c6762ee069bd3ef4501/schemas/contractor.schema.json",
+  "vendors": [
+    {
+      "id": "static-pages",
+      "fetch": {
+        "repo": "forbish/repo-template",
+        "type": "github-ref-files"
+      },
+      "files": [
+        {
+          "source": "workflows/deploy-static-pages.yml",
+          "target": ".github/workflows/deploy-static-pages.yml",
+          "digest": "sha256:b1666a7cb3c8b08d7535bdc0bc4dd6b71e0e51324e0e86555acfd7ed10810b5d",
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/5c81e9aa01c5af69d8ed26ce555cce6934b8c727/workflows/deploy-static-pages.yml"
+        }
+      ],
+      "currentValue": "library",
+      "currentDigest": "5c81e9aa01c5af69d8ed26ce555cce6934b8c727",
+      "datasource": "git-refs",
+      "versioning": "git",
+      "depName": "forbish/repo-template-static-pages",
+      "packageName": "https://github.com/forbish/repo-template",
+      "trackUpdates": false
+    }
+  ]
+}

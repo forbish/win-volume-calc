@@ -1,0 +1,16 @@
+node_modules/
+build/
+*.vhdx
+*.vhd
+*.log
+review/
+output/
+HANDOVER.md
+.playwright-cli/
+/.scratch/
+*.avhdx
+*.avhd
+*.credential.xml
+
+# The static site is source, even when a global ignore excludes dist.
+!/dist/

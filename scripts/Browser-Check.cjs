@@ -1,0 +1,421 @@
+const assert = require("node:assert/strict");
+const playwright = require("playwright");
+const base = "http://127.0.0.1:8080";
+async function check(name) {
+  const browser = await playwright[["edge", "chrome"].includes(name) ? "chromium" : name].launch(
+    process.env[name.toUpperCase() + "_BIN"]
+      ? { executablePath: process.env[name.toUpperCase() + "_BIN"] }
+      : ["chrome", "edge"].includes(name)
+        ? { channel: name === "edge" ? "msedge" : "chrome" }
+        : name === "chromium" && process.env.CHROME_BIN
+          ? { executablePath: process.env.CHROME_BIN }
+          : {},
+  );
+  try {
+    const page = await browser.newPage({ colorScheme: "light" });
+    const issues = [];
+    page.on("pageerror", (e) => issues.push(e.message));
+    page.on("request", (r) => {
+      if (new URL(r.url()).origin !== base) issues.push(r.url());
+    });
+    page.on("response", (r) => {
+      if (!r.ok() && r.status() !== 304) issues.push(r.status());
+    });
+    page.on("console", (m) => {
+      if (m.type() === "error") issues.push(m.text());
+    });
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text) => {
+            window.copied = text;
+          },
+        },
+      }),
+    );
+    if (process.env.AXE_PATH)
+      await page.addInitScript({ path: process.env.AXE_PATH });
+    const audit = async state => {
+      if (!process.env.AXE_PATH) return;
+      const violations = await page.evaluate(async () => {
+        const report = await window.axe.run(document, {
+          runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+        });
+        return report.violations.map(v => [v.id, v.nodes.map(n => n.target)]);
+      });
+      if (violations.length) issues.push({state, violations});
+    };
+    await page.goto(base);
+    assert.equal(await page.title(), "Windows Volume Calculator");
+    await page.waitForSelector("#result-panel");
+    const checkGlass = async () => {
+      const styles = await page.evaluate(() => {
+        if (!CSS.supports("backdrop-filter: blur(20px)") ||
+            matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active)").matches) return null;
+        const panel = getComputedStyle(document.querySelector(".panel"));
+        const picker = CSS.supports("appearance: base-select")
+          ? getComputedStyle(document.querySelector("#filesystem"), "::picker(select)") : null;
+        return {
+          blur: panel.backdropFilter,
+          highlight: panel.backgroundImage,
+          menu: picker?.backgroundImage,
+          unit: getComputedStyle(document.querySelector("#unit")).backgroundColor,
+        };
+      });
+      if (!styles) return;
+      assert.match(styles.blur, /blur/);
+      assert.match(styles.highlight, /linear-gradient/);
+      if (styles.menu) assert.equal(styles.menu, "none");
+      assert.equal(styles.unit, "rgba(0, 0, 0, 0)");
+    };
+    await checkGlass();
+    await audit("create light");
+    assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "./favicon.svg");
+    const result = async (expected) =>
+      assert.equal(await page.textContent("#result"), expected);
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "theme");
+    for (const id of ["mode", "filesystem", "allocation", "amount", "unit", "copy"]) {
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement.id), id);
+      assert.ok(await page.locator("#" + id).evaluate(el => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none"));
+    }
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "unit");
+    for (const width of [1280, 1024, 768, 600, 390, 375, 320, 600]) {
+      await page.setViewportSize({width, height: 900});
+      await page.click("#theme");
+      await page.waitForLoadState("networkidle");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      const output = await page.locator("#result").evaluate(el => ({
+        height: el.offsetHeight, line: parseFloat(getComputedStyle(el).lineHeight),
+      }));
+      assert.ok(output.height <= Math.ceil(output.line), "Result wraps at " + width);
+      if (width === 320) {
+        await checkGlass();
+        await audit("create dark mobile");
+      }
+    }
+    assert.equal(await page.locator("section.panel").count(), 1);
+    assert.equal(await page.locator("#drive-preview strong").textContent(), "Local Disk (D:)");
+    assert.ok(await page.isVisible("#space-used"));
+    const valueBox = await page.locator("#result").boundingBox();
+    const copyBox = await page.locator("#copy").boundingBox();
+    assert.ok(Math.abs(valueBox.y + valueBox.height / 2 - copyBox.y - copyBox.height / 2) < 2);
+    const target = async text => {
+      const [amount, unit] = text.split(" ");
+      await page.selectOption("#unit", unit);
+      await page.fill("#amount", amount);
+    };
+    const options = await page.locator("#allocation option").allTextContents();
+    assert.equal(options.length, 13);
+    assert.equal(options[0], "512 Bytes (512 B)");
+    assert.equal(options[1], "1 Kilobyte (1 KB)");
+    assert.equal(options[3], "4 Kilobytes (4 KB) — Default");
+    assert.equal(options.at(-1), "2 Megabytes (2 MB)");
+    assert.equal(await page.textContent("#allocation ~ .short-unit"), "Default (4 KB)");
+    assert.equal(await page.textContent("#unit ~ .short-unit"), "TB");
+    if (await page.evaluate(() => CSS.supports("appearance: base-select"))) {
+      for (const height of [320, 480, 640, 800]) {
+        await page.setViewportSize({width: 390, height});
+        await page.locator("#allocation").evaluate(el => el.scrollIntoView({block:"center"}));
+        await page.click("#allocation");
+        await page.keyboard.press("End");
+        const last = page.locator("#allocation option").last();
+        await last.scrollIntoViewIfNeeded();
+        const box = await last.boundingBox();
+        assert.ok(box.y >= 0 && box.y + box.height <= height);
+        await page.keyboard.press("Escape");
+      }
+      await page.setViewportSize({width:600,height:900});
+    }
+    await target("16 GB");
+    await page.selectOption("#allocation", "2048");
+    await result("16,386 MB");
+    await page.selectOption("#allocation", "0");
+    await result("16,385 MB");
+    await target("16 TB");
+    await result("16,777,217 MB");
+    assert.equal(await page.textContent("#allocation ~ .short-unit"), "Suggested (8 KB)");
+    assert.equal(await page.textContent("#result-heading"), "Disk Management");
+    await target("200 TB");
+    await result("209,715,201 MB");
+    assert.equal(await page.textContent("#allocation ~ .short-unit"), "Suggested (64 KB)");
+    assert.match(await page.textContent("#preview"), /of 200 TB$/);
+    await target("17 TB");
+    assert.equal(await page.textContent("#result-heading"), "Estimated partition size");
+    await page.selectOption("#filesystem", "refs");
+    await target("200 TB");
+    await result("209,715,200 MB");
+    assert.equal(await page.textContent("#status"), "");
+    assert.match(await page.textContent("#preview"), /of 200 TB$/);
+    await target("1 PB");
+    await result("1,073,741,824 MB");
+    assert.match(await page.textContent("#preview"), /of 1.00 PB$/);
+    await page.selectOption("#filesystem", "exfat");
+    await target("8 TB");
+    await result("8,388,624 MB");
+    await target("200 TB");
+    await result("209,715,264 MB");
+    assert.match(await page.textContent("#preview"), /of 200 TB$/);
+    await page.selectOption("#filesystem", "ntfs");
+    await target("700 MB");
+    assert.equal(await page.textContent("#result-heading"), "Disk Management");
+    assert.equal(await page.inputValue("#amount"), "700");
+    assert.equal(await page.inputValue("#unit"), "MB");
+    await target("1 TB");
+    await page.selectOption("#filesystem", "refs");
+    await result("1,048,576 MB");
+    assert.equal(await page.textContent("#preview"), "0.98 TB free of 1.00 TB");
+    assert.equal(await page.textContent("#drive-name"), "Local Disk (D:)");
+    assert.equal(await page.locator("#drive-preview ~ *").count(), 0);
+    await target("16 GB");
+    await result("16,384 MB");
+    await page.selectOption("#allocation", "64");
+    await result("16,384 MB");
+    assert.equal(await page.textContent("#preview"), "14.7 GB free of 16.0 GB");
+    await page.selectOption("#mode", "shrink");
+    assert.ok(await page.isHidden("#allocation"));
+    assert.equal(await page.inputValue("#filesystem"), "ntfs");
+    assert.ok(await page.isDisabled('#filesystem option[value="refs"]'));
+    await page.selectOption("#mode", "create");
+    assert.equal(await page.inputValue("#allocation"), "0");
+    await target("1 TB");
+    const barHeight = await page.locator("#space-used").evaluate(el => el.getBoundingClientRect().height);
+    assert.ok(Math.abs(barHeight - 21.75) < 0.1);
+    const tile = await page.locator("#drive-preview").boundingBox();
+    assert.equal(tile.width, 378);
+    assert.ok(Math.abs(tile.x + tile.width / 2 - page.viewportSize().width / 2) < 1);
+    await page.selectOption("#filesystem", "ntfs");
+    await target("7 GB");
+    assert.equal(await page.textContent("#preview"), "6.97 GB free of 7.00 GB");
+    await target("700 MB");
+    await result("701 MB");
+    await target("500 GB");
+    await result("512,001 MB");
+    await page.selectOption("#allocation", "64");
+    await result("512,001 MB");
+    await page.selectOption("#filesystem", "exfat");
+    assert.equal(await page.inputValue("#allocation"), "0");
+    await result("512,017 MB");
+    await page.selectOption("#allocation", "64");
+    await result("512,033 MB");
+    await page.selectOption("#filesystem", "ntfs");
+    await target("250 GB");
+    await page.selectOption("#filesystem", "refs");
+    await result("256,000 MB");
+    await page.selectOption("#filesystem", "exfat");
+    await result("256,009 MB");
+    await page.selectOption("#filesystem", "fat32");
+    await target("16 GB");
+    await result("16,396 MB");
+    await target("128 MB");
+    await result("132 MB");
+    await page.selectOption("#mode", "shrink");
+    assert.equal(await page.inputValue("#filesystem"), "ntfs");
+    const fat32 = page.locator('#filesystem option[value="fat32"]');
+    assert.ok(await fat32.evaluate(option => option.hidden && option.disabled));
+    assert.doesNotMatch(await page.textContent("#status"), /FAT32/);
+    await page.selectOption("#mode", "create");
+    assert.ok(await fat32.evaluate(option => !option.hidden && !option.disabled));
+    await page.selectOption("#filesystem", "ntfs");
+    await target("250 GB");
+    await result("256,001 MB");
+    for (const color of ["rgb(25, 25, 25)", "rgb(255, 255, 255)"]) {
+      await page.click("#theme");
+      const style = await page.locator("#drive-preview").evaluate(el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderRadius]);
+      assert.deepEqual(style, [color, "12px"]);
+    }
+    await page.mouse.move(0, 0);
+    const copyColor = () => page.locator("#copy").evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(await copyColor(), "rgb(0, 103, 192)");
+    await page.hover("#copy");
+    assert.equal(await copyColor(), "rgb(0, 114, 206)");
+    const previewBeforeCopy = await page.locator("#drive-preview").boundingBox();
+    await page.click("#copy");
+    assert.equal(await page.textContent("#copy"), "Copied");
+    assert.equal(await page.textContent("#status"), "");
+    assert.deepEqual(await page.locator("#drive-preview").boundingBox(), previewBeforeCopy);
+    await page.waitForFunction(() => document.getElementById("copy").textContent === "Copy", null, {timeout: 3500});
+    assert.deepEqual(await page.locator("#drive-preview").boundingBox(), previewBeforeCopy);
+    assert.equal(await page.evaluate(() => window.copied), "256001");
+    await page.selectOption("#mode", "expand");
+    assert.ok(await page.isHidden("#shrink-fields"));
+    assert.ok(await fat32.evaluate(option => option.hidden && option.disabled));
+    assert.ok(await page.isDisabled("#copy"));
+    await target("1 TB");
+    await page.fill("#capacity-bytes", "800000");
+    await result("1,048,576 MB");
+    await page.fill("#capacity-bytes", "8000000");
+    await result("1,048,569 MB");
+    assert.equal(await page.textContent("#preview"), "0.99 TB free of 1.00 TB");
+    await page.fill("#capacity-bytes", "800000");
+    assert.deepEqual(await page.locator("#capacity-unit option").allTextContents(), ["Bytes (B)", "Megabytes (MB)", "Gigabytes (GB)", "Terabytes (TB)", "Petabytes (PB)"]);
+    for (const id of ["unit", "capacity-unit"]) {
+      const inset = await page.locator("#" + id).evaluate(select => {
+        const field = select.closest(".target-entry").querySelector("input").getBoundingClientRect();
+        const box = select.getBoundingClientRect();
+        return [box.top - field.top, field.bottom - box.bottom];
+      });
+      assert.ok(inset.every(gap => gap >= 3), id + " should fit inside its field");
+    }
+    await page.selectOption("#capacity-unit", "MB");
+    await result("248,576 MB");
+    await audit("expand");
+    await page.selectOption("#capacity-unit", "B");
+    await target("250 GB");
+    await page.fill("#capacity-bytes", "107,307,073,536");
+    await result("153,664 MB");
+    assert.ok(await page.isVisible("#space-used"));
+    assert.ok(await page.isVisible("#space-used-fill"));
+    await page.selectOption("#filesystem", "refs");
+    await target("50 GB");
+    assert.match(await page.textContent("#status"), /ReFS cannot shrink/);
+    await target("100 GB");
+    await result("64 MB");
+    await page.selectOption("#filesystem", "exfat");
+    await result("64 MB");
+    assert.equal(await page.textContent("#status"), "");
+    await page.selectOption("#filesystem", "ntfs");
+    await target("50 GB");
+    assert.match(await page.textContent("#status"), /Choose Shrink Volume/);
+    assert.ok(await page.isDisabled("#copy"));
+    await page.selectOption("#mode", "shrink");
+    assert.ok(await page.isHidden("#capacity-bytes"));
+    assert.ok(await page.isHidden("#result-panel"));
+    assert.equal(await page.textContent("#status"), "Enter the size before shrink in MB.");
+    await page.selectOption("#filesystem", "exfat");
+    assert.ok(await page.isHidden("#capacity-field"));
+    assert.equal(await page.textContent("#current-label"), "Capacity before shrink");
+    assert.equal(await page.textContent("#status"), "Enter the size before shrink in MB.");
+    await target("100 GB");
+    await page.fill("#current", "102401");
+    await page.fill("#available", "100");
+    await result("1 MB");
+    await page.selectOption("#filesystem", "ntfs");
+    await page.fill("#available", "");
+    await page.fill("#current", "302508");
+    assert.ok(await page.isHidden("#result-panel"));
+    assert.match(await page.textContent("#status"), /available shrink space/);
+    await page.press("#current", "End");
+    await page.keyboard.type("abc");
+    assert.equal(await page.inputValue("#current"), "302508");
+    await target("1 TB");
+    await page.fill("#current", "10000000");
+    await page.fill("#available", "9000000");
+    await result("8,951,423 MB");
+    assert.ok(await page.isVisible("#space-used"));
+    assert.equal(await page.textContent("#preview"), "47.4 GB free of 1.00 TB");
+    await page.fill("#current", "502308");
+    await page.fill("#available", "520000");
+    assert.match(await page.textContent("#status"), /520,000 MB.*exceeds.*502,308 MB/);
+    assert.equal(await page.getAttribute("#available", "aria-invalid"), "true");
+    await audit("invalid shrink");
+    assert.ok(await page.isHidden("#result-panel"));
+    await page.fill("#current", "302508");
+    await page.fill("#available", "8127");
+    await target("300 GB");
+    assert.match(await page.textContent("#status"), /Choose Expand Volume/);
+    assert.ok(await page.isDisabled("#copy"));
+    await target("288 GB");
+    await result("7,595 MB");
+    assert.ok(await page.isEnabled("#copy"));
+    await target("287 GB");
+    assert.ok(await page.isDisabled("#copy"));
+    await target("50 GB");
+    await page.fill("#current", "102,400");
+    await page.fill("#available", "57,397");
+    await result("51,199 MB");
+    for (const width of [320, 390, 420, 421, 450, 480, 600]) {
+      await page.setViewportSize({width, height: 900});
+      const [before, available] = await Promise.all([
+        page.getByLabel("Total size before shrink MB", {exact:true}).boundingBox(),
+        page.getByLabel("Available shrink space MB", {exact:true}).boundingBox(),
+      ]);
+      if (width > 420) assert.equal(before.y, available.y);
+      else assert.equal(before.x, available.x);
+      assert.equal(await page.inputValue("#capacity-bytes"), "107307073536");
+      assert.ok(await page.locator(".unit-field:visible").evaluateAll(fields => fields.every(field => {
+        const input = field.querySelector("input");
+        const box = input.getBoundingClientRect();
+        const unit = field.querySelector("span").getBoundingClientRect();
+        return unit.x >= box.right - parseFloat(getComputedStyle(input).paddingRight) &&
+          unit.right < box.right && box.right <= innerWidth &&
+          Math.abs(unit.y + unit.height / 2 - box.y - box.height / 2) < 1;
+      })));
+    }
+    assert.ok(await page.isVisible("#space-used"));
+    assert.ok(await page.isVisible("#space-used-fill"));
+    assert.equal(await page.textContent("#preview"), "6.05 GB free of 50.0 GB");
+    assert.ok(await page.isEnabled("#copy"));
+    await target("10 GB");
+    assert.ok(await page.isHidden("#result-panel"));
+    assert.match(await page.textContent("#status"), /available shrink space/);
+    assert.ok(await page.isDisabled("#copy"));
+    await page.fill("#amount","1e3");
+    assert.ok(await page.isDisabled("#copy"));
+    // A change of filesystem must not change the prompt for the same missing input.
+    const expectPrompt = async message => {
+      assert.equal(await page.textContent("#status"), message);
+      assert.ok(await page.isHidden("#result-panel"));
+      assert.ok(await page.isHidden("#drive-preview"));
+      assert.ok(await page.isHidden("#copy"));
+      assert.ok(await page.isDisabled("#copy"));
+    };
+    for (const [mode, choices] of Object.entries({
+      create: ["ntfs", "refs", "exfat", "fat32"],
+      expand: ["ntfs", "refs", "exfat"],
+      shrink: ["ntfs", "exfat"],
+    })) {
+      await page.selectOption("#mode", mode);
+      assert.deepEqual(await page.locator("#filesystem option").evaluateAll(options =>
+        options.filter(option => !option.hidden && !option.disabled).map(option => option.value)
+      ), choices);
+      for (const fs of choices) {
+        await page.selectOption("#filesystem", fs);
+        await page.fill("#amount", "");
+        await expectPrompt("Enter the target volume capacity.");
+        if (mode === "create") continue;
+        await page.fill(mode === "expand" ? "#capacity-bytes" : "#current", "");
+        await target("16 GB");
+        if (mode === "expand") {
+          await expectPrompt("Enter the current capacity.");
+          continue;
+        }
+        await expectPrompt("Enter the size before shrink in MB.");
+        await page.fill("#available", "");
+        await page.fill("#current", "20000");
+        await expectPrompt("Enter the available shrink space in MB.");
+        await page.fill("#available", "0");
+        await expectPrompt("No shrink space is available.");
+        await page.fill("#available", "4000");
+        await result(fs === "ntfs" ? "3,615 MB" : "3,616 MB");
+        assert.equal(await page.textContent("#status"), "");
+        assert.equal(await page.locator("[aria-invalid]").count(), 0);
+      }
+    }
+    await audit("shrink");
+    await page.setViewportSize({width: 320, height: 568});
+    await page.evaluate(() => document.documentElement.style.fontSize = "200%");
+    for (const mode of ["create", "shrink", "expand"]) {
+      await page.selectOption("#mode", mode);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), mode + " text zoom");
+    }
+    await page.evaluate(() => document.documentElement.style.fontSize = "");
+    await page.emulateMedia({forcedColors: "active"});
+    if (await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) {
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body, "::before").content), "none");
+      await page.focus("#amount");
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "unit");
+      assert.ok(await page.isVisible("#unit ~ .short-unit"));
+    }
+    assert.deepEqual(issues, []);
+    console.log(name, browser.version(), "passed");
+  } finally {
+    await browser.close();
+  }
+}
+(async () => {
+  for (const name of process.argv.slice(2)) await check(name);
+})();

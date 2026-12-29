@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" role="img" aria-label="1.00 TB drive">
+  <defs>
+    <linearGradient id="case" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#bac6dd"/>
+    </linearGradient>
+    <linearGradient id="face" x2="0" y2="1">
+      <stop stop-color="#606b85"/>
+      <stop offset="1" stop-color="#303950"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .tile { fill: #fff }
+    text { fill: #191919 }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #505050 }
+      text { fill: #fff }
+    }
+    #light:target ~ .tile { fill: #fff }
+    #light:target ~ text { fill: #191919 }
+    #dark:target ~ .tile { fill: #505050 }
+    #dark:target ~ text { fill: #fff }
+    @media (max-width: 36px) {
+      text { display: none }
+      g { transform: translate(-11px, 5px) scale(1.2) }
+    }
+  </style>
+  <desc id="light"/>
+  <desc id="dark"/>
+  <rect class="tile" width="112" height="112" rx="27"/>
+  <rect x="1" y="1" width="110" height="110" rx="26" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+  <g>
+    <path d="M17 43 28 19Q30 14 36 14H76Q82 14 84 19L95 43V53Q95 60 88 60H24Q17 60 17 53Z" fill="url(#case)" stroke="#aeb7c7"/>
+    <rect x="18" y="40" width="76" height="19" rx="5" fill="url(#face)" stroke="#e1e7f4" stroke-width="2"/>
+    <path d="M63 49.5H85" stroke="#192139" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="29" cy="49.5" r="4" fill="#81ffac"/>
+    <path fill="#e8edf5" d="M17 66H95V78H17Z"/>
+    <path fill="#0078d4" d="M18 67H66V77H18Z"/>
+  </g>
+  <text x="56" y="100" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-weight="600" font-size="23" text-anchor="middle">1.00 TB</text>
+</svg>

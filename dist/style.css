@@ -1,0 +1,426 @@
+:root {
+  color-scheme: light dark;
+  --photo: url("./backgrounds/light.webp");
+  --veil: linear-gradient(180deg, #eee9fb1c, #edf0fa00 65%, #e1dbf136);
+  font:
+    100%/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  --bg: light-dark(#dddbe9, #161229);
+  --text: light-dark(#201a35, #f6f1fc);
+  --muted: light-dark(#403858, #dfd5f1);
+  --accent: light-dark(#584290, #d5c2fa);
+  --edge: light-dark(#ffffffcf, #e0d2ff4d);
+  --control-edge: light-dark(#716983, #928ba6);
+  --line: light-dark(#32255636, #e1d3ff38);
+  --reflection: light-dark(rgb(255 255 255 / 25%), rgb(229 218 255 / 15%));
+  --panel: light-dark(#eeedf8, #261d3c);
+  --soft: light-dark(#ffffff69, #f1e7ff1a);
+  --glass: light-dark(rgb(250 247 255 / 17%), rgb(24 17 43 / 18%));
+  --surface: var(--panel);
+  --frost: none;
+  --elevation: 0 14px 40px var(--shadow), inset 0 1px var(--reflection);
+  --shadow: light-dark(#372c5d38, #05031285);
+  --focus: light-dark(#584290, #cabaef);
+  --backdrop: linear-gradient(
+    135deg,
+    light-dark(#e9e4ef, #18132d),
+    light-dark(#bcb5d6, #35274c) 55%,
+    light-dark(#f2e8dd, #141b36)
+  );
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --photo: url("./backgrounds/dark.webp");
+  --photo-inset: 50% auto auto 50%;
+  --photo-width: 100dvh;
+  --photo-height: 100vw;
+  --photo-transform: translate(-50%, -50%) rotate(90deg);
+  --veil: linear-gradient(90deg, #10091d25, #10091d00 65%, #10091d40);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  isolation: isolate;
+  background: var(--bg) var(--backdrop) center / cover fixed;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: var(--photo-inset, 0);
+  width: var(--photo-width, auto);
+  height: var(--photo-height, auto);
+  transform: var(--photo-transform, none);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--veil), var(--photo) center / cover no-repeat;
+}
+main {
+  width: min(100%, 38rem);
+  overflow-wrap: anywhere;
+  margin: auto;
+  padding: 1.25rem 1rem 1.5rem;
+}
+header {
+  position: relative;
+  text-align: center;
+  margin-bottom: 1.45rem;
+}
+header img {
+  display: block;
+  margin: 0 auto 0.85rem;
+  border-radius: 15px;
+  box-shadow: 0 3px 12px var(--shadow);
+}
+h1 {
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  letter-spacing: -0.045em;
+  line-height: 1.13;
+  margin: 0;
+}
+header p {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+}
+
+button, input, select {
+  font: inherit;
+  color: var(--text);
+  border: 1px solid var(--control-edge);
+  border-radius: 10px;
+  background: var(--soft);
+  min-height: 44px;
+  padding: 0.6rem 0.75rem;
+}
+
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.55; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+button.theme {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-color: var(--edge);
+  border-radius: 50%;
+  color: light-dark(#8b540a, #eee0ff);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px var(--shadow), inset 0 1px var(--reflection);
+}
+.theme:hover { background: var(--panel); }
+.theme svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-theme="dark"] .sun,
+:root:not([data-theme="dark"]) .moon { display: none; }
+
+@supports (backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px)) {
+  :root {
+    --surface: var(--glass);
+    --panel-highlight: linear-gradient(145deg, var(--reflection), transparent 58%);
+    --frost: blur(20px) saturate(145%);
+  }
+}
+
+.panel {
+  container-type: inline-size;
+  padding: 1.25rem;
+  border-radius: 24px;
+  background: var(--panel-highlight, none), var(--surface);
+  box-shadow: var(--elevation);
+  border: 1px solid var(--edge);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+
+.fields {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+label { display: block; font-size: 0.88rem; font-weight: 600; }
+input, .picker { display: block; width: 100%; margin-top: 0.35rem; }
+.panel > div + div:not(.result) { margin-top: 0.85rem; }
+.unit-field {
+  position: relative;
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.unit-field input {
+  margin-top: 0;
+  padding-inline-end: 4rem;
+}
+.unit-field span, .operation-row span {
+  position: absolute;
+  inset-inline-end: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+[aria-invalid="true"] { border-color: light-dark(#a3364b, #ff99ad); }
+
+.operation-row select { padding-inline-end: 6.5rem; }
+.operation-row span { inset-inline-end: 2rem; }
+.picker { position: relative; min-width: 0; }
+.picker::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 14px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.picker:has(select:open)::after { transform: translateY(-25%) rotate(225deg); }
+select {
+  display: block;
+  width: 100%;
+  padding: 9px 30px 9px 11px;
+  appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+select:is(:hover, :open) { border-color: var(--accent); }
+option { color: var(--text); background: var(--panel); white-space: normal; }
+
+.target-entry {
+  display: grid;
+  --unit-width: 4.5rem;
+  grid-template-columns: minmax(0, 1fr) var(--unit-width);
+  align-items: center;
+  gap: .35rem;
+  margin-top: .35rem;
+}
+.target-entry :is(.picker, input) { margin: 0; min-width: 0; }
+.target-entry input { padding-inline-end: var(--unit-width); grid-column: 1 / 3; grid-row: 1; }
+.target-entry .picker { grid-area: 1 / 2; margin-inline-end: 4px; width: auto; }
+.target-entry select {
+  min-height: 36px;
+  padding-block: 5px;
+  border-radius: 8px;
+  background: transparent;
+  font-size: .875rem;
+}
+.target-entry select:is(:hover, :focus-visible, :open) { background: var(--soft); border-color: var(--accent); }
+
+/* The long native selection can overflow even when its text is transparent. */
+.picker:has(.short-unit) {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+}
+.picker:has(.short-unit) select { color: transparent; }
+.short-unit {
+  position: absolute;
+  inset: 50% 30px auto 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.target-entry .short-unit { font-size: .875rem; color: var(--muted); }
+.target-entry select:is(:hover, :focus-visible, :open) ~ .short-unit { color: var(--accent); }
+
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    margin-block: 6px;
+    min-width: min(240px, 85vw);
+    box-sizing: border-box;
+    max-height: clamp(48px, 50dvh - 42px, 420px);
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-try-order: most-block-size;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: 5px;
+    border: 1px solid var(--edge);
+    border-radius: 15px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--elevation);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+  /* WebKit can report backdrop support without blurring a top-layer picker. */
+  @supports (-webkit-backdrop-filter: blur(1px)) {
+    select::picker(select) {
+      background: color-mix(in srgb, var(--panel) 94%, transparent);
+    }
+  }
+  option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 10px;
+    border-radius: 10px;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
+  option:checked {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+  }
+  option:is(:hover, :focus-visible) {
+    background: var(--soft);
+    outline-offset: -2px;
+  }
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+.result {
+  border-top: 1px solid var(--line);
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+}
+.result h2 { margin: 0; font-size: 1.05rem; }
+.result-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.3rem 0 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.primary {
+  flex: 0 0 5.25em;
+  margin-inline-start: auto;
+  background: #0067c0;
+  color: white;
+  border-color: transparent;
+  font-weight: 650;
+}
+.primary:hover:not(:disabled) { background: #0072ce; }
+output {
+  display: block;
+  min-width: 0;
+  font-size: clamp(1.25rem, 6vw, 2.35rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.preview {
+  width: min(100%, 378px);
+  padding: min(4.76%, 18px);
+  margin-inline: auto;
+  container-type: inline-size;
+  border-radius: 12px;
+  overflow: hidden;
+  background: light-dark(#fff, #191919);
+  color: light-dark(#191919, #fff);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+.drive-selection {
+  display: flex;
+  align-items: center;
+  background: light-dark(#cce8ff, #505050);
+  border: 1px solid light-dark(#80bce8, #c8c8c8);
+  padding: 1.32cqw;
+}
+.selection-mark { flex: none; width: 4.39cqw; height: 4.39cqw; }
+.preview img {
+  width: 17.1cqw;
+  height: auto;
+  margin-inline: 3.95cqw 2.19cqw;
+}
+.drive-info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  gap: 0.44cqw;
+  font-size: clamp(0.6875rem, 4.825cqw, 1.03125rem);
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+#drive-name, #preview { padding-inline-start: 0.5cqw; font-weight: 400; }
+#space-used {
+  display: flex;
+  width: 100%;
+  height: 6.36cqw;
+  overflow: hidden;
+  background: #e6e6e6;
+  border: 1px solid #bcbcbc;
+}
+#space-used-fill {
+  flex: 0 0 auto;
+  background: #006fc4;
+}
+@media (forced-colors: active) {
+  #space-used { background: Canvas; border-color: CanvasText; }
+  #space-used-fill { forced-color-adjust: none; background: Highlight; }
+}
+#status { margin: 0.6rem 0 0; font-size: 0.85rem; }
+#status:empty { margin: 0; }
+
+@media (max-width: 420px) {
+  main { padding: min(0.9rem, 4.5vw); }
+  .panel { padding: min(1rem, 5vw); }
+  .fields { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  body { background-image: none; }
+  body::before { content: none; }
+  :root { --surface: var(--panel); --panel-highlight: none; --frost: none; }
+  select::picker(select) { background: var(--panel); }
+  button.theme { background: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .picker::after { border-color: ButtonText; }
+  .picker:has(.short-unit) select { forced-color-adjust: none; background: Canvas; border-color: ButtonText; }
+  .picker:has(.short-unit) option { forced-color-adjust: auto; }
+}
+
+/* Keep inputs usable when text is enlarged in a narrow viewport. */
+@container (width < 15rem) {
+  .fields { grid-template-columns: 1fr; }
+  .operation-row span { display: none; }
+  .operation-row select { padding-inline-end: 30px; }
+  .target-entry { grid-template-columns: 1fr; }
+  .target-entry input { grid-area: auto; padding-inline-end: .75rem; }
+  .target-entry .picker { grid-area: auto; margin: 0; }
+  .primary { flex-basis: 100%; }
+}

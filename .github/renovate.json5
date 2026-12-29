@@ -1,0 +1,46 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "schedule:weekly"
+  ],
+  "addLabels": [
+    "dependencies"
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "automerge": false,
+    "minimumReleaseAge": "0 days",
+    "schedule": [
+      "at any time"
+    ]
+  },
+  "packageRules": [
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "github-runner"
+      ],
+      "groupName": "GitHub runner images",
+      "groupSlug": "github-runner-images",
+      "commitMessageTopic": "GitHub runner images",
+      "automerge": false,
+      "platformAutomerge": false,
+      "rebaseWhen": "conflicted"
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchFileNames": [
+        ".github/workflows/deploy-static-pages.yml"
+      ],
+      "enabled": false
+    }
+  ],
+  "automerge": false,
+  "enabled": true
+}
