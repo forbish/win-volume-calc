@@ -317,8 +317,9 @@ function checkShrinkInputs(currentMiB, availableMiB, maxMiB) {
       " MB). Check both values.");
 }
 
-export function resizeCapacity({goal, capacity, fileSystem, currentMiB = null, availableMiB = 0n}) {
+export function resizeCapacity({goal, capacity, fileSystem, allocationKiB = 4, currentMiB = null, availableMiB = 0n}) {
   const shrink = currentMiB !== null;
+  let step = fileSystem === "refs" ? refsStep : 1n;
   if (!supportsOperation(fileSystem, shrink ? "shrink" : "expand"))
     throw Error("This filesystem does not support the selected operation.");
 
@@ -326,7 +327,17 @@ export function resizeCapacity({goal, capacity, fileSystem, currentMiB = null, a
   if (shrink) {
     checkShrinkInputs(currentMiB, availableMiB, ceilDiv(max, MiB));
     // NTFS wizard reports partition length. exFAT takes formatted capacity.
-    capacity = currentMiB * MiB - (fileSystem === "ntfs" ? 4096n : 0n);
+    capacity = currentMiB * MiB;
+  }
+  if (fileSystem === "ntfs") {
+    if (!formatUnits.ntfs.includes(allocationKiB))
+      throw inputError("allocation", "Choose the existing NTFS allocation unit size.");
+    const cluster = BigInt(allocationKiB * 1024);
+    if (shrink) capacity = (capacity - 1n) / cluster * cluster;
+    if (capacity > ntfsMax(allocationKiB))
+      throw inputError("allocation", "Check the allocation unit size for this volume.");
+    // Two successive 1 MiB extensions on 2 MiB clusters gained 2 MiB, then zero.
+    if (cluster > MiB) step = cluster / MiB;
   }
   if (capacity <= 0n) throw inputError("capacity-bytes", "Current capacity must be greater than zero.");
   if (goal <= 0n) throw inputError("amount", "Target capacity must be greater than zero.");
@@ -339,9 +350,10 @@ export function resizeCapacity({goal, capacity, fileSystem, currentMiB = null, a
     throw inputError("amount", "Target capacity is below current capacity. Choose Shrink Volume.");
   }
 
-  const step = fileSystem === "refs" ? refsStep : 1n;
-  const inputMiB = shrink ? (capacity - goal) / MiB : ceilDiv(goal - capacity, step * MiB) * step;
+  const inputMiB = shrink ? (capacity - goal) / (step * MiB) * step : ceilDiv(goal - capacity, step * MiB) * step;
   const total = capacity + (shrink ? -inputMiB : inputMiB) * MiB;
+  if (fileSystem === "ntfs" && total > ntfsMax(allocationKiB))
+    throw inputError("allocation", "The target exceeds the NTFS limit for this allocation unit size.");
   if (total > max) throw Error("Estimated capacity exceeds the filesystem limit after rounding.");
   if (shrink && inputMiB > availableMiB) {
     if (!availableMiB) throw inputError("available", "No shrink space is available.");
