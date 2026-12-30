@@ -56,6 +56,45 @@ test("operation availability and resize validation agree", () => {
   }
 });
 
+test("NTFS expansion rounds up to a whole allocation unit and respects its limit", () => {
+  const args = {fileSystem: "ntfs", capacity: 960n * MiB, goal: 961n * MiB};
+  for (const allocationKiB of formatUnits.ntfs) {
+    const r = resizeCapacity({...args, allocationKiB});
+    assert.equal(r.inputMiB, allocationKiB === 2048 ? 2n : 1n);
+    assert.equal(r.total, args.capacity + r.inputMiB * MiB);
+  }
+  const r = resizeCapacity({...args, allocationKiB: 2048, capacity: 937426944n, goal: 958n * MiB});
+  assert.equal(r.inputMiB, 64n);
+  assert.equal(r.total, 1004535808n);
+  assert.throws(() => resizeCapacity({...args, goal: 16n * TiB}), {field: "allocation"});
+});
+
+test("NTFS shrink accounts for the existing cluster size", () => {
+  const args = {goal: 16n * GiB, fileSystem: "ntfs", currentMiB: 17408n, availableMiB: 1024n};
+  for (const allocationKiB of formatUnits.ntfs) {
+    const result = resizeCapacity({...args, allocationKiB});
+    const cluster = BigInt(allocationKiB * 1024);
+    assert.equal(result.inputMiB, allocationKiB === 2048 ? 1022n : 1023n);
+    assert.equal(result.total, (args.currentMiB - result.inputMiB) * MiB - cluster);
+  }
+  const goal = args.goal + MiB - 8192n;
+  assert.equal(resizeCapacity({...args, goal}).inputMiB, 1023n);
+  assert.equal(resizeCapacity({...args, goal, allocationKiB: 64}).inputMiB, 1022n);
+  assert.throws(() => resizeCapacity({...args, allocationKiB: 3}), {field: "allocation"});
+});
+
+test("NTFS shrink respects the 2 MiB cluster boundary observed on Windows", () => {
+  const args = {fileSystem: "ntfs", currentMiB: 1024n, availableMiB: 64n, allocationKiB: 2048};
+  const first = resizeCapacity({...args, goal: 958n * MiB});
+  assert.equal(first.inputMiB, 64n);
+  assert.equal(first.total, 1004535808n);
+  // Windows rejected 960 -> 959 MiB. A 957 MiB goal must keep the 958 MiB capacity.
+  const next = resizeCapacity({...args, currentMiB: 960n, goal: 957n * MiB});
+  assert.equal(next.inputMiB, 0n);
+  assert.equal(next.total, first.total);
+  assert.throws(() => resizeCapacity({...args, goal: 958n * MiB, availableMiB: 63n}), /available shrink space/);
+});
+
 test("invalid shrink readings identify the field to correct", () => {
   const args = {goal: GiB, fileSystem: "ntfs", currentMiB: 2048n, availableMiB: 2049n};
   assert.throws(() => resizeCapacity(args), {field: "available"});
@@ -101,8 +140,8 @@ test("large capacities retain whole-MB precision and enforce format limits", () 
 test("expansion rounds to each filesystem step above the old 32-bit MB guard", () => {
   const args = {capacity: 5n * PiB, goal: 5n * PiB + 1n};
   for (const fileSystem of ["ntfs", "exfat", "refs"]) {
-    const r = resizeCapacity({...args, fileSystem});
-    assert.equal(r.inputMiB, fileSystem === "refs" ? 64n : 1n);
+    const r = resizeCapacity({...args, fileSystem, allocationKiB: 2048});
+    assert.equal(r.inputMiB, fileSystem === "refs" ? 64n : fileSystem === "ntfs" ? 2n : 1n);
     assert.ok(previewFree(r, fileSystem) <= r.total);
   }
 });

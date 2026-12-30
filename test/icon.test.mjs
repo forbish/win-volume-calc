@@ -15,5 +15,5 @@ test("README opens with the centred 320px social preview", () => {
   assert.deepEqual([jpeg.readUInt16BE(frame + 7), jpeg.readUInt16BE(frame + 5)], [1280, 640]);
   assert.ok(jpeg.length < 1_000_000);
   const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-  assert.match(readme, /^<p align="center">\s*<img src="assets\/social-preview\.jpg" width="320" alt="">\s*<\/p>\s*# Windows Volume Calculator/);
+  assert.match(readme, /^<p align="center">\s*<img src="assets\/social-preview\.jpg" height="320" alt="">\s*<\/p>\s*# Windows Volume Calculator/);
 });

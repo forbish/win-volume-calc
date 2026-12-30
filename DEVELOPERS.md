@@ -1,57 +1,40 @@
 # Development
 
-## Run locally
+## Local workflow
 
-Use Node.js 24, npm and Python 3. From the repository root, run
+Use [Node.js 24](.node-version), npm and Python 3. Run these commands from the repository root. No dependency installation or build is required for the site.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Serve `dist/` at [localhost](http://127.0.0.1:8080/). |
+| `npm run check` | Check the syntax of `dist/app.mjs` and run the Node.js tests. |
+| `node scripts/Build-Preview.mjs` | Generate `build/preview/preview.html` for a separate offline review. |
+| `npm run pages` | Validate the site file list and stage a copy in `build/pages/`. |
+
+For a different staging path, run `bash scripts/Build-Pages.sh OUTPUT_DIRECTORY`. Use an empty destination and keep only one staged copy. Staging rejects symlinks and missing or unexpected files.
+
+## Browser checks
+
+Start the local server and make an external Playwright installation available via `NODE_PATH`. Pass only installed browsers to the test script.
 
 ```sh
-npm run dev
+node scripts/Browser-Check.cjs chromium chrome edge firefox webkit
 ```
 
-Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Python serves `dist/` directly. No build or dependency installation is required. The offline HTML in `build/preview/` is a snapshot for local review only.
+Set `<BROWSER>_BIN` (for example, `FIREFOX_BIN`) to override an executable path. Set `AXE_PATH` to the path of `axe.min.js` to include accessibility scans in both themes.
 
-## Validation
-
-Run `npm run check` for syntax checks and unit tests.
-
-Run `npm run pages` with an empty `build/pages` destination, or use
-`bash scripts/Build-Pages.sh OUTPUT_DIRECTORY`. The script validates the expected
-files and rejects unexpected entries, symlinks and nonempty destinations.
-Keep a single staged artifact. The reviewed source of truth is `dist/`.
-
-Optional local browser checks use an external Playwright installation.
-With the server running, make playwright resolvable through NODE_PATH and run
-`node scripts/Browser-Check.cjs chromium chrome edge firefox webkit` with the installed browser names. Supply AXE_PATH
-pointing to axe.min.js for accessibility checks. Browser executable paths
-can be supplied as FIREFOX_BIN, WEBKIT_BIN or CHROMIUM_BIN.
-
-Run `node scripts/Build-Preview.mjs` to refresh `build/preview/preview.html`. Test this
-offline snapshot separately from the HTTP preview. The current browser
-suite covers allocation selection, ReFS shrink exclusion, operation changes,
-theme, simulated clipboard writes, keyboard focus, forced colours and responsive widths from 320 to 1280 CSS pixels. At 320 px it also checks reflow with the root text size doubled. With axe-core available it scans light and dark Create, Expand, Shrink and invalid input.
+The suite checks operation and allocation choices, keyboard focus, clipboard handling, themes, forced colours and layouts from 320 to 1280 CSS pixels, including doubled text at 320 px.
 
 ## Windows lab
 
-See [measurement evidence](docs/measurements.md) for the Windows test methodology and results.
-Before creating local lab files, follow the [local setup](docs/agents/issue-tracker.md#local-setup) for this clone.
-Exploratory scripts and test plans live locally in `.scratch/windows-lab/` and are excluded from Git and Pages.
-Run them from the project root only with explicit approval. Use one disposable dynamic VHDX at a time in the isolated VM, verify cleanup after each test and keep credentials outside the project.
+Review the [measurements](docs/measurements.md) and complete [local setup](docs/agents/issue-tracker.md#local-setup) before writing to `.scratch/`. Lab scripts and plans in `.scratch/windows-lab/` are local to the original checkout.
+
+Disk tests require explicit approval. Run them in an isolated VM with one disposable dynamic VHDX at a time. Verify detachment and deletion before the next test. Keep credentials outside the repository and raw logs out of Git and Pages.
 
 ## Delivery
 
-[Verify calculator](.github/workflows/verify.yml) runs one job on pull requests
-to main and on manual dispatch. It checks the Contractor digest, runs the tests and validates the static
-site with the Node version in `.node-version`. Pushes alone trigger no workflow.
+[Verify calculator](.github/workflows/verify.yml) runs on pull requests to `main` and manual dispatch. It checks the vendored workflow with Contractor, runs the tests and validates the site.
 
-For publication, configure Pages to use GitHub Actions and restrict the
-github-pages environment to protected main. Run Verify calculator manually
-on main with **Deploy the verified site to GitHub Pages** selected. After
-verification, the reusable workflow checks the branch tip and deploys only
-the checked-in `dist/` directory at that commit.
+To publish, run the workflow on protected `main` with **Deploy the verified site to GitHub Pages** selected. The reusable workflow checks the branch tip and deploys the verified commit’s `dist/`. Pages must use GitHub Actions and restrict the `github-pages` environment to protected `main`.
 
-[Contractor](.github/contractor.json5) owns the exact copy of
-`deploy-static-pages.yml` from the repo-template library. Update the source
-revision and checksum together and run Contractor with `--root . --check`.
-[Renovate](.github/renovate.json5) excludes that file and maintains the
-project-owned caller. Routine updates run weekly. Security updates can run
-at any time. All updates require review.
+[Contractor](.github/contractor.json5) manages `deploy-static-pages.yml` as an exact copy from repo-template. Update the revision and checksum together, then run Contractor with `--root . --check`. [Renovate](.github/renovate.json5) maintains the caller and excludes the vendored copy. Routine updates run weekly and security updates can run at any time. Both require review.

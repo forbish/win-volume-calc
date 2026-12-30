@@ -1,7 +1,7 @@
 import {
   formatCapacity, integerBytes, resizeCapacity, supportsOperation,
   formatUnits, testedCeiling, defaultUnit, bytesFor, preview, previewFree,
-} from "./calc.mjs?v=b6b3c6ebf23d";
+} from "./calc.mjs?v=28bd692b0432";
 
 const $ = (id) => document.getElementById(id);
 let result;
@@ -37,13 +37,14 @@ function resetCopy() {
   $("copy").textContent = "Copy";
 }
 
-function updateAllocation(fileSystem, goal) {
+function updateAllocation(fileSystem, goal, existing) {
   const allocation = $("allocation");
-  const selectedDefault = goal ? defaultUnit(fileSystem, goal) : null;
+  const selectedDefault = !existing && goal ? defaultUnit(fileSystem, goal) : null;
   const prefix = goal > testedCeiling ? "Suggested" : "Default";
-  const auto = prefix + selectedDefault;
+  const auto = existing ? "existing" : prefix + selectedDefault;
   if (allocation.dataset.fs !== fileSystem || allocation.dataset.auto !== auto) {
-    const previous = allocation.dataset.fs === fileSystem ? Number(allocation.value) : 0;
+    const previous = allocation.dataset.fs === fileSystem && allocation.dataset.auto !== "existing"
+      ? Number(allocation.value) : 0;
     allocation.dataset.fs = fileSystem;
     allocation.dataset.auto = auto;
     const units = formatUnits[fileSystem].map(kib => {
@@ -56,9 +57,9 @@ function updateAllocation(fileSystem, goal) {
       option.dataset.short = isDefault ? prefix + " (" + short + ")" : short;
       return option;
     });
-    if (!selectedDefault) units.unshift(new Option("Choose size", "0"));
+    if (!existing && !selectedDefault) units.unshift(new Option("Choose size", "0"));
     allocation.replaceChildren(...units);
-    allocation.value = String(previous === selectedDefault ? 0 : previous);
+    allocation.value = existing ? "4" : String(previous === selectedDefault ? 0 : previous);
   }
 }
 
@@ -79,7 +80,8 @@ function configureFields(mode) {
     if (option.disabled !== disabled) option.hidden = option.disabled = disabled;
   }
   if (!supportsOperation(filesystem.value, mode)) filesystem.value = "ntfs";
-  $("allocation-field").hidden = !create;
+  $("allocation-field").hidden = !create && filesystem.value !== "ntfs";
+  $("allocation-label").textContent = create ? "Allocation unit size" : "Existing allocation unit size";
   $("current-field").hidden = create;
   $("shrink-fields").hidden = !shrink;
   $("capacity-field").hidden = mode !== "expand";
@@ -101,16 +103,16 @@ function updateLabels() {
 }
 
 function calculateFields(mode, fileSystem, goal) {
-  if (mode === "create")
-    return formatCapacity(goal, fileSystem, Number($("allocation").value));
+  const allocationKiB = Number($("allocation").value);
+  if (mode === "create") return formatCapacity(goal, fileSystem, allocationKiB);
   if (mode === "shrink") {
     const currentMiB = read("current", integerBytes);
     const availableMiB = read("available", integerBytes);
-    return resizeCapacity({goal, fileSystem, currentMiB, availableMiB});
+    return resizeCapacity({goal, fileSystem, currentMiB, availableMiB, allocationKiB});
   }
   const unit = $("capacity-unit").value;
   const capacity = read("capacity-bytes", value => bytesFor(value, unit));
-  return resizeCapacity({goal, fileSystem, capacity});
+  return resizeCapacity({goal, fileSystem, capacity, allocationKiB});
 }
 
 function renderResult(next, message = "") {
@@ -156,7 +158,7 @@ function update(event) {
     try {
       if (missing !== "amount") goal = read("amount", readTarget);
     } finally {
-      if (mode === "create") updateAllocation(fileSystem, goal);
+      if (!$("allocation-field").hidden) updateAllocation(fileSystem, goal, mode !== "create");
       updateLabels();
     }
     if (missing) return renderResult(null, prompts[missing]);
