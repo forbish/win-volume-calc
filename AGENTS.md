@@ -6,12 +6,12 @@ Read [DEVELOPERS.md](DEVELOPERS.md) for setup and tests. Reproduce defects with 
 
 ### Issue tracker
 
-Track issues in GitHub Issues.
+Track work in [GitHub Issues](docs/agents/issue-tracker.md).
 
 ### Triage labels
 
-Use the five default triage labels. See `docs/agents/triage-labels.md`.
+Use one of the [five triage states](docs/agents/triage-labels.md).
 
 ### Domain docs
 
-The calculator has a single domain. See `docs/agents/domain.md`.
+Follow the [domain guidance](docs/agents/domain.md) for this single-domain calculator.
