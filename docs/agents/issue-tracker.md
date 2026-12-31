@@ -2,6 +2,8 @@
 
 Use [GitHub Issues](https://github.com/forbish/win-volume-calc/issues) for bugs and feature requests. Record acceptance criteria, blockers and verification on the issue. Link the corresponding pull request.
 
+**PRs as a request surface: no.**
+
 ## Local setup
 
 Before using `.scratch/` in each clone, locate the shared local exclude file with
