@@ -14,7 +14,8 @@ async function check(name) {
   try {
     const page = await browser.newPage({ colorScheme: "light" });
     const issues = [];
-    const preset = "https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css";
+    const html = require("node:fs").readFileSync(require.resolve("../dist/index.html"), "utf8");
+    const preset = html.match(/href="(https:\/\/cdn\.jsdelivr\.net\/gh\/forbish\/GlassKitPreset@[^"]+)"/)[1];
     let loads = 0;
     page.on("pageerror", (e) => issues.push(e.message));
     page.on("request", (r) => {
