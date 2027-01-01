@@ -10,6 +10,8 @@ const asset = path => {
 const css = read("style.css").replace(/\.\/(backgrounds\/\w+\.webp)/g, (_, path) => asset(path));
 const script = read("calc.mjs") + "\n" + read("app.mjs").replace(/^import\s*\{[^}]+\}\s*from "[^"]+";/, "");
 const html = read("index.html")
+  .replace(/<link rel="stylesheet" href="https:[^>]+>/, "")
+  .replace(/ style-src-elem [^;]+;/, "")
   .replace(/\.\/(\w+\.svg)(?:\?v=\w+)?/g, (_, path) => asset(path))
   .replace(/<link rel="stylesheet"[^>]+>/, () => "<style>" + css + "</style>")
   .replace(/<script type="module"[^>]+><\/script>/, () => '<script type="module">' + script + '</script>')
