@@ -38,3 +38,5 @@ Disk tests require explicit approval. Run them in an isolated VM with one dispos
 To publish, run the workflow on protected `main` with **Deploy the verified site to GitHub Pages** selected. The reusable workflow checks the branch tip and deploys the verified commit’s `dist/`. Pages must use GitHub Actions and restrict the `github-pages` environment to protected `main`.
 
 [Contractor](.github/contractor.json5) manages `deploy-static-pages.yml` as an exact copy from repo-template. Update the revision and checksum together, then run Contractor with `--root . --check`. [Renovate](.github/renovate.json5) maintains the caller and excludes the vendored copy. Routine updates run weekly and security updates can run at any time. Both require review.
+
+Renovate reads GlassKitPreset releases from `cdn.json`. Keep the exact `style-src-elem` URL last in the policy and the stylesheet link immediately after it. One match updates both URLs and the SHA-384 digest. CI compares them with the immutable release and the CDN before deployment.

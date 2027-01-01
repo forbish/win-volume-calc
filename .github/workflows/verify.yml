@@ -34,6 +34,12 @@ jobs:
         uses: forbish/contractor@2aec6f267a78b7cdf07e3b7a9d0080bd7cdb811e # v1.0.25
         with:
           operation: check
+      - name: Check GlassKitPreset against the published release
+        run: |
+          verifier="$RUNNER_TEMP/update-subscriber.mjs"
+          curl -fsS --retry 3 https://raw.githubusercontent.com/forbish/GlassKitPreset/f9910196545024ccea7a7bf0dc443bd9a8e88831/scripts/update-subscriber.mjs -o "$verifier"
+          echo "ef6272243d59d6432983f17f6bf7d837ee41ccd9022136d8cfa7a8a9a9ecc8d4  $verifier" | sha256sum --check
+          node scripts/Check-Preset.mjs "$verifier"
       - run: npm run check
       - run: bash scripts/Build-Pages.sh "$RUNNER_TEMP/pages"
 
