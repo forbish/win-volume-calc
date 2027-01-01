@@ -14,9 +14,12 @@ async function check(name) {
   try {
     const page = await browser.newPage({ colorScheme: "light" });
     const issues = [];
+    const preset = "https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css";
+    let loads = 0;
     page.on("pageerror", (e) => issues.push(e.message));
     page.on("request", (r) => {
-      if (new URL(r.url()).origin !== base) issues.push(r.url());
+      if (r.url() === preset && r.resourceType() === "stylesheet") loads++;
+      else if (new URL(r.url()).origin !== base) issues.push(r.url());
     });
     page.on("response", (r) => {
       if (!r.ok() && r.status() !== 304) issues.push(r.status());
@@ -46,6 +49,8 @@ async function check(name) {
       if (violations.length) issues.push({state, violations});
     };
     await page.goto(base);
+    assert.equal(loads, 1);
+    assert.ok(await page.evaluate(url => Array.from(document.styleSheets).some(s => s.href === url && s.cssRules.length > 0), preset));
     assert.equal(await page.title(), "Windows Volume Calculator");
     await page.waitForSelector("#result-panel");
     const checkGlass = async () => {
