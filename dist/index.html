@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; style-src-elem 'self' https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
   <title>Windows Volume Calculator</title>
   <meta name="description" content="Calculate the partition size in megabytes for your target Windows volume capacity.">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css"
-    integrity="sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="./style.css?v=b1e30be506d0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; style-src-elem 'self' https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css;">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css"
+    integrity="sha384-/bjfObRDYEIxwA7tFV+e7+pP0sJmrkKaLrBJDJwKKvDDBDPIHFc/YNC2XwYnmk1H" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="./style.css?v=7ab94f0dc1ea">
   <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
   <script type="module" src="./app.mjs?v=e7cc883eb815"></script>
 </head>
 <body>
-<main data-glasskit-preset>
-<header>
-  <button class="theme" id="theme" type="button" aria-label="Switch appearance">
+<main class="glasskit-scrollbar" data-glasskit-preset>
+<header class="glass-card glass-card--glow">
+  <button class="theme glass-pill glasskit-theme-switch" id="theme" type="button" aria-label="Switch appearance">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <g class="sun">
         <circle cx="12" cy="12" r="4"/>
@@ -33,7 +33,7 @@
   <div>
     <label for="mode">Operation</label>
     <div class="picker operation-row">
-      <select id="mode">
+      <select class="glass-select glass-select--popup" id="mode">
         <option value="create">Create</option>
         <option value="shrink">Shrink</option>
         <option value="expand">Expand</option>
@@ -44,7 +44,7 @@
   <div>
     <label for="filesystem">Filesystem</label>
     <div class="picker">
-      <select id="filesystem">
+      <select class="glass-select glass-select--popup" id="filesystem">
         <option value="ntfs">NTFS</option>
         <option value="refs">ReFS</option>
         <option value="exfat">exFAT</option>
@@ -55,15 +55,15 @@
   <div id="allocation-field">
     <label id="allocation-label" for="allocation">Allocation unit size</label>
     <div class="picker">
-      <select id="allocation"></select>
+      <select class="glass-select glass-select--popup" id="allocation"></select>
     </div>
   </div>
   <div>
     <label for="amount">Target volume capacity</label>
     <div class="target-entry">
-      <input id="amount" inputmode="decimal" value="1" autocomplete="off">
+      <input class="glass-input" id="amount" inputmode="decimal" value="1" autocomplete="off">
       <div class="picker">
-        <select id="unit" aria-label="Target capacity unit">
+        <select class="glass-select glass-select--popup" id="unit" aria-label="Target capacity unit">
           <option value="MB">Megabytes (MB)</option>
           <option value="GB">Gigabytes (GB)</option>
           <option value="TB" selected>Terabytes (TB)</option>
@@ -76,13 +76,13 @@
     <div class="fields" id="shrink-fields" hidden>
       <label for="current"><span id="current-label">Total size before shrink</span>
         <span class="unit-field">
-          <input id="current" inputmode="numeric" autocomplete="off">
+          <input class="glass-input" id="current" inputmode="numeric" autocomplete="off">
           <span>MB</span>
         </span>
       </label>
       <label for="available">Available shrink space
         <span class="unit-field">
-          <input id="available" inputmode="numeric" autocomplete="off">
+          <input class="glass-input" id="available" inputmode="numeric" autocomplete="off">
           <span>MB</span>
         </span>
       </label>
@@ -90,9 +90,9 @@
     <div id="capacity-field">
       <label for="capacity-bytes">Current capacity</label>
       <div class="target-entry">
-        <input id="capacity-bytes" inputmode="numeric" autocomplete="off">
+        <input class="glass-input" id="capacity-bytes" inputmode="numeric" autocomplete="off">
         <div class="picker">
-          <select id="capacity-unit" aria-label="Current capacity unit">
+          <select class="glass-select glass-select--popup" id="capacity-unit" aria-label="Current capacity unit">
             <option value="B">Bytes (B)</option>
             <option value="MB">Megabytes (MB)</option>
             <option value="GB">Gigabytes (GB)</option>
@@ -108,7 +108,7 @@
     <h2 id="result-heading">Disk Management</h2>
     <div class="result-value">
       <output id="result" aria-labelledby="result-heading" aria-atomic="true">—</output>
-      <button class="primary" id="copy" type="button" aria-live="polite" disabled>Copy</button>
+      <button class="primary glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="copy" type="button" aria-live="polite" disabled>Copy</button>
     </div>
     <div class="preview" role="group" aria-label="Example volume in This PC" id="drive-preview" hidden>
       <div class="drive-selection">
@@ -126,6 +126,12 @@
     </div>
   </div>
 </section>
+  <footer class="glass-card glass-card--glow glasskit-signature">
+    <a tabindex="0" class="github" href="https://github.com/forbish/win-volume-calc">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>
+      <span>forbish/win-volume-calc - v0.1.0</span>
+    </a>
+  </footer>
 </main>
 </body>
 </html>

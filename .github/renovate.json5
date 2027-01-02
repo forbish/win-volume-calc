@@ -16,6 +16,29 @@
       "at any time"
     ]
   },
+  "customDatasources": {
+    "glasskit-preset": {
+      "defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/forbish/GlassKitPreset/main/cdn.json",
+      "format": "json",
+      "transformTemplates": [
+        "$count($distinct(releases.version)) = $count(releases) and $count(releases[$contains(digest, /^sha384-[A-Za-z0-9+\\/]{64}$/)]) = $count(releases) ? $ : null"
+      ]
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^dist\\/index\\.html$/"
+      ],
+      "matchStrings": [
+        "style-src-elem\\s+'self'\\s+https://cdn\\.jsdelivr\\.net/gh/forbish/GlassKitPreset@v[0-9]+\\.[0-9]+\\.[0-9]+/dist/glasskit-preset\\.css;?\"\\s*/?>\\s*<link\\s+rel=\"stylesheet\"\\s+href=\"https://cdn\\.jsdelivr\\.net/gh/forbish/GlassKitPreset@(?<currentValue>v[1-9][0-9]*(?:\\.(?:0|[1-9][0-9]*)){2})/dist/glasskit-preset\\.css\"\\s+integrity=\"(?<currentDigest>sha384-[A-Za-z0-9+/]{64})\""
+      ],
+      "depNameTemplate": "forbish/GlassKitPreset",
+      "datasourceTemplate": "custom.glasskit-preset",
+      "versioningTemplate": "semver"
+    }
+  ],
   "packageRules": [
     {
       "matchManagers": [
@@ -30,6 +53,40 @@
       "automerge": false,
       "platformAutomerge": false,
       "rebaseWhen": "conflicted"
+    },
+    {
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "forbish/GlassKitPreset"
+      ],
+      "matchFileNames": [
+        "dist/index.html"
+      ],
+      "allowedVersions": "/^v[1-9][0-9]*(?:\\.(?:0|[1-9][0-9]*)){2}$/",
+      "automerge": false,
+      "ignoreTests": false,
+      "groupName": null,
+      "autoReplaceGlobalMatch": true,
+      "separateMajorMinor": true
+    },
+    {
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "forbish/GlassKitPreset"
+      ],
+      "matchFileNames": [
+        "dist/index.html"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automerge": true,
+      "automergeType": "pr"
     },
     {
       "matchManagers": [

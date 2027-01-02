@@ -58,7 +58,7 @@ async function checkWallpaper(browser) {
     assert.equal(await pane.evaluate(el => el.scrollHeight === el.clientHeight), true);
     assert.equal(await page.evaluate(() => {
       const wall = getComputedStyle(document.body, "::before");
-      return parseFloat(wall[document.documentElement.dataset.theme === "dark" ? "width" : "height"]);
+      return parseFloat(wall.height);
     }), 1156);
     await page.setViewportSize({ width: 844, height: 390 });
     await positioned();
@@ -78,8 +78,8 @@ async function checkWallpaper(browser) {
       await settle();
       assert.deepEqual(await page.evaluate(() => {
         const wall = getComputedStyle(document.body, "::before");
-        const dark = document.documentElement.dataset.theme === "dark";
-        return [parseFloat(dark ? wall.width : wall.height) - innerHeight, scrollY];
+        if (wall.transform !== "none") throw Error("Unexpected wallpaper rotation");
+        return [parseFloat(wall.height) - innerHeight, scrollY];
       }), [224, 96]);
       const box = await page.locator("#available:focus-visible").boundingBox();
       assert.ok(box.y >= 4.5 && box.y + box.height <= height - 4.5);
@@ -138,7 +138,8 @@ async function check(name) {
   try {
     const page = await browser.newPage({ colorScheme: "light" });
     const issues = [];
-    const preset = "https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css";
+    const html = require("node:fs").readFileSync(require.resolve("../dist/index.html"), "utf8");
+    const preset = html.match(/href="(https:\/\/cdn\.jsdelivr\.net\/gh\/forbish\/GlassKitPreset@[^"]+)"/)[1];
     let loads = 0;
     page.on("pageerror", (e) => issues.push(e.message));
     page.on("request", (r) => {
@@ -146,6 +147,9 @@ async function check(name) {
       else if (new URL(r.url()).origin !== base) issues.push(r.url());
     });
     page.on("response", (r) => {
+      if (r.url() === preset && (r.status() !== 200 || !/^text\/css(?:;|$)/i.test(r.headers()["content-type"]))) {
+        issues.push("Expected a direct CSS response from jsDelivr");
+      }
       if (!r.ok() && r.status() !== 304) issues.push(r.status());
     });
     page.on("console", (m) => {
@@ -178,23 +182,37 @@ async function check(name) {
     assert.equal(await page.title(), "Windows Volume Calculator");
     await page.waitForSelector("#result-panel");
     const checkGlass = async () => {
-      const styles = await page.evaluate(() => {
+      const styles = await page.evaluate(async () => {
         if (!CSS.supports("backdrop-filter: blur(20px)") ||
             matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active)").matches) return null;
         const panel = getComputedStyle(document.querySelector(".panel"));
+        const header = getComputedStyle(document.querySelector("header.glass-card.glass-card--glow"));
+        const controls = [...document.querySelectorAll("input, select")];
+        await Promise.all(controls.flatMap(el => el.getAnimations().map(animation => animation.finished)));
+        const fields = controls.map(el => getComputedStyle(el).borderTopLeftRadius);
         const picker = CSS.supports("appearance: base-select")
           ? getComputedStyle(document.querySelector("#filesystem"), "::picker(select)") : null;
         return {
+          header: header.backdropFilter,
+          cardRadius: panel.getPropertyValue("--gl-radius-card").trim(),
+          corners: [header.borderRadius, panel.borderRadius],
+          pill: getComputedStyle(document.querySelector("footer")).borderRadius,
+          fields,
+          radius: panel.getPropertyValue("--gl-radius-input").trim(),
           blur: panel.backdropFilter,
           highlight: panel.backgroundImage,
-          menu: picker?.backgroundImage,
+          menu: picker?.overflowY,
           unit: getComputedStyle(document.querySelector("#unit")).backgroundColor,
         };
       });
       if (!styles) return;
+      assert.match(styles.header, /blur/);
+      assert.deepEqual(styles.corners, [styles.cardRadius, styles.cardRadius]);
+      assert.equal(styles.pill, "999px");
+      assert.deepEqual([...new Set(styles.fields)], [styles.radius]);
       assert.match(styles.blur, /blur/);
       assert.match(styles.highlight, /linear-gradient/);
-      if (styles.menu) assert.equal(styles.menu, "none");
+      if (styles.menu) assert.equal(styles.menu, "auto");
       assert.equal(styles.unit, "rgba(0, 0, 0, 0)");
     };
     await checkGlass();
@@ -209,6 +227,19 @@ async function check(name) {
       assert.equal(await page.evaluate(() => document.activeElement.id), id);
       assert.ok(await page.locator("#" + id).evaluate(el => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none"));
     }
+    await page.keyboard.press("Tab");
+    const signature = page.locator("footer a:focus-visible");
+    assert.ok(await signature.evaluate(link => {
+      const style = getComputedStyle(link);
+      return style.outlineStyle !== "none" && style.borderRadius === getComputedStyle(link.parentElement).borderRadius &&
+        link.offsetWidth === link.parentElement.clientWidth && link.offsetHeight === link.parentElement.clientHeight;
+    }));
+    const animation = () => signature.locator("svg").evaluate(icon => getComputedStyle(icon).animationName);
+    assert.notEqual(await animation(), "none");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await animation(), "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Shift+Tab");
     assert.equal(await page.evaluate(() => document.activeElement.id), "unit");
     for (const width of [1280, 1024, 768, 600, 390, 375, 320, 600]) {
@@ -365,10 +396,20 @@ async function check(name) {
       assert.deepEqual(style, [color, "12px"]);
     }
     await page.mouse.move(0, 0);
-    const copyColor = () => page.locator("#copy").evaluate(el => getComputedStyle(el).backgroundColor);
-    assert.equal(await copyColor(), "rgb(0, 103, 192)");
-    await page.hover("#copy");
-    assert.equal(await copyColor(), "rgb(0, 114, 206)");
+    const copyColor = () => page.locator("#copy").evaluate(async el => {
+      await Promise.all(el.getAnimations().map(animation => animation.finished));
+      return getComputedStyle(el).backgroundColor;
+    });
+    for (const [theme, normal, hover] of [
+      ["dark", "rgba(0, 103, 192, 0.36)", "rgba(0, 114, 206, 0.44)"],
+      ["light", "rgba(0, 103, 192, 0.3)", "rgba(0, 114, 206, 0.38)"],
+    ]) {
+      if (await page.getAttribute("html", "data-theme") !== theme) await page.click("#theme");
+      await page.mouse.move(0, 0);
+      assert.equal(await copyColor(), normal);
+      await page.hover("#copy");
+      assert.equal(await copyColor(), hover);
+    }
     const previewBeforeCopy = await page.locator("#drive-preview").boundingBox();
     await page.click("#copy");
     assert.equal(await page.textContent("#copy"), "Copied");
@@ -457,6 +498,10 @@ async function check(name) {
     await page.fill("#available", "520000");
     assert.match(await page.textContent("#status"), /520,000 MB.*exceeds.*502,308 MB/);
     assert.equal(await page.getAttribute("#available", "aria-invalid"), "true");
+    const errorColor = await page.getAttribute("html", "data-theme") === "dark"
+      ? "rgb(255, 153, 173)" : "rgb(163, 54, 75)";
+    await page.waitForFunction(color => getComputedStyle(document.querySelector("#available")).borderTopColor === color,
+      errorColor, { timeout: 3000 });
     await audit("invalid shrink");
     assert.ok(await page.isHidden("#result-panel"));
     await page.fill("#current", "302508");
