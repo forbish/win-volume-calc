@@ -70,6 +70,29 @@ main {
   margin: auto;
   padding: 1.25rem 1rem 1.5rem;
 }
+/* Keep wallpaper under Safari's bars while only the calculator scrolls. */
+html.ios-wall {
+  height: 100%;
+  overflow: hidden;
+}
+.ios-wall body {
+  position: relative;
+  --wall-height: calc(100lvh + 224px);
+  height: var(--wall-height);
+  overflow: clip;
+}
+.ios-wall body::before { position: absolute; }
+.ios-wall[data-theme="dark"] body { --photo-width: var(--wall-height); }
+.ios-wall main {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  width: auto;
+  max-width: 38rem;
+  overflow-y: auto;
+  scroll-padding-block: 1rem;
+}
+
 header {
   position: relative;
   text-align: center;

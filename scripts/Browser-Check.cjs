@@ -1,6 +1,103 @@
 const assert = require("node:assert/strict");
 const playwright = require("playwright");
 const base = "http://127.0.0.1:8080";
+async function checkWallpaper(browser) {
+  const page = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 932 }, reducedMotion: "reduce" });
+  // Exercise the iOS branch in desktop engines. Safari chrome still needs a phone.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "maxTouchPoints", { value: 5 });
+    if (location.search === "?standalone") Object.defineProperty(navigator, "standalone", { value: true });
+    if (location.search === "?zoom") {
+      Object.defineProperty(visualViewport, "scale", { value: 2, writable: true });
+      window.writes = 0;
+      const scroll = window.scrollTo.bind(window);
+      window.scrollTo = (...args) => { window.writes++; scroll(...args); };
+    }
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (...args) => args[0] === "-webkit-touch-callout" || supports(...args);
+  });
+  await page.goto(base + "/?standalone");
+  assert.equal(await page.locator(".ios-wall").count(), 0);
+  await page.goto(base + "/?zoom");
+  assert.deepEqual(await page.evaluate(() => {
+    const resize = () => window.dispatchEvent(new Event("resize"));
+    window.dispatchEvent(new Event("pageshow"));
+    resize();
+    const initial = [writes, scrollY];
+    visualViewport.scale = 1;
+    visualViewport.dispatchEvent(new Event("resize"));
+    resize();
+    window.dispatchEvent(new Event("pageshow"));
+    const normal = [writes, scrollY];
+    visualViewport.scale = 2;
+    window.scrollBy(0, -50);
+    resize();
+    window.dispatchEvent(new Event("pageshow"));
+    return [initial, normal, [writes, scrollY]];
+  }), [[0, 0], [1, 96], [1, 46]]);
+  await page.goto(base);
+  const pane = page.locator("main");
+  const offset = () => page.evaluate(() => scrollY);
+  const positioned = () => page.waitForFunction(() => scrollY === 96, null, { timeout: 4000 });
+  for (const theme of ["light", "dark"]) {
+    if (await page.locator("html").getAttribute("data-theme") !== theme) await page.click("#theme");
+    await page.selectOption("#mode", "shrink");
+    await page.setViewportSize({ width: 390, height: 932 });
+    await positioned();
+    assert.equal(await pane.evaluate(el => el.scrollHeight === el.clientHeight), true);
+    assert.equal(await page.evaluate(() => {
+      const wall = getComputedStyle(document.body, "::before");
+      return parseFloat(wall[document.documentElement.dataset.theme === "dark" ? "width" : "height"]);
+    }), 1156);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await positioned();
+    await page.focus("#amount");
+    await page.keyboard.press("Tab");
+    assert.ok(await page.locator("#unit:focus-visible").count());
+    await pane.evaluate(el => el.scrollTop = el.scrollHeight);
+    assert.ok(await pane.evaluate(el => el.scrollTop > 0 && el.scrollWidth <= el.clientWidth));
+    assert.equal(await offset(), 96);
+    await page.focus("#current");
+    await page.keyboard.press("Tab");
+    const settle = () => page.evaluate(() => new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+
+    for (const [width, height] of [[390,844],[844,390],[320,450],[390,844]]) {
+      await page.setViewportSize({ width, height });
+      await settle();
+      assert.deepEqual(await page.evaluate(() => {
+        const wall = getComputedStyle(document.body, "::before");
+        const dark = document.documentElement.dataset.theme === "dark";
+        return [parseFloat(dark ? wall.width : wall.height) - innerHeight, scrollY];
+      }), [224, 96]);
+      const box = await page.locator("#available:focus-visible").boundingBox();
+      assert.ok(box.y >= 4.5 && box.y + box.height <= height - 4.5);
+    }
+    // Simulate a late viewport reset after the first resize frame.
+    await page.evaluate(() => {
+      dispatchEvent(new Event("resize"));
+      requestAnimationFrame(() => window.scrollTo(0, 0));
+    });
+    await settle();
+    assert.equal(await offset(), 96);
+    await page.goto("about:blank");
+    await page.goBack();
+    await positioned();
+  }
+  await page.route(base + "/embed", route => route.fulfill({ contentType: "text/html", body: '<iframe src="/"></iframe>' }));
+  await page.goto(base + "/embed");
+  assert.equal(await page.evaluate(() => document.querySelector("iframe").contentDocument.documentElement.classList.contains("ios-wall")), false);
+  await page.goto(base);
+  await page.route("**/backgrounds/**", route => route.abort());
+  await page.reload();
+  assert.ok(await page.isVisible("#amount"));
+  await positioned();
+  await page.route("**/style.css*", route => route.abort());
+  await page.reload();
+  assert.equal(await page.locator(".ios-wall").count(), 0);
+  await page.close();
+}
+
 async function check(name) {
   const browser = await playwright[["edge", "chrome"].includes(name) ? "chromium" : name].launch(
     process.env[name.toUpperCase() + "_BIN"]
@@ -434,6 +531,8 @@ async function check(name) {
       assert.ok(await page.isVisible("#unit ~ .short-unit"));
     }
     assert.deepEqual(issues, []);
+    assert.equal(await page.locator(".ios-wall").count(), 0);
+    if (name !== "firefox") await checkWallpaper(browser);
     console.log(name, browser.version(), "passed");
   } finally {
     await browser.close();
