@@ -73,23 +73,6 @@
     },
     {
       "matchManagers": [
-        "custom.regex"
-      ],
-      "matchPackageNames": [
-        "forbish/GlassKitPreset"
-      ],
-      "matchFileNames": [
-        "dist/index.html"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "automerge": true,
-      "automergeType": "pr"
-    },
-    {
-      "matchManagers": [
         "github-actions"
       ],
       "matchFileNames": [
