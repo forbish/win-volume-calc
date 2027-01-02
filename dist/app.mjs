@@ -230,3 +230,59 @@ $("theme").addEventListener("click", () => {
 systemTheme.addEventListener("change", renderTheme);
 renderTheme();
 update();
+
+if (window === window.top && navigator.maxTouchPoints > 0 &&
+    !navigator.standalone && !matchMedia("(display-mode: standalone)").matches &&
+    CSS.supports("-webkit-touch-callout", "none") && CSS.supports("height", "100lvh")) {
+  const root = document.documentElement;
+  const main = document.querySelector("main");
+  const viewport = window.visualViewport;
+  let active = true;
+  let frame;
+  const canPosition = () => active && (!viewport || viewport.scale === 1);
+
+  function revealFocus(control) {
+    if (control !== document.activeElement || !main.contains(control)) return;
+    const bounds = main.getBoundingClientRect();
+    const field = control.getBoundingClientRect();
+    const top = viewport?.offsetTop ?? 0;
+    // Include the 2px focus outline and its 3px offset.
+    const above = field.top - 5 - Math.max(bounds.top, top);
+    const below = field.bottom + 5 - Math.min(bounds.bottom, top + (viewport?.height ?? innerHeight));
+    if (above < 0 || below > 0) main.scrollTop += above < 0 ? Math.floor(above) : Math.ceil(below);
+  }
+
+  function restoreOffset() {
+    if (window.scrollY !== 96) window.scrollTo(0, 96);
+    if (window.scrollY !== 96) root.classList.remove("ios-wall");
+  }
+
+  function positionWall() {
+    if (!canPosition()) return;
+    if (!root.classList.contains("ios-wall")) root.classList.add("ios-wall");
+    const pane = getComputedStyle(main);
+    if (pane.position !== "fixed" || pane.overflowY !== "auto") {
+      root.classList.remove("ios-wall");
+      return;
+    }
+    // A software keyboard can cover the fixed pane without resizing the layout.
+    const covered = viewport ? Math.max(0, innerHeight - viewport.offsetTop - viewport.height) : 0;
+    main.style.setProperty("--covered-bottom", covered + "px");
+    restoreOffset();
+    const control = document.activeElement;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (!canPosition() || !root.classList.contains("ios-wall")) return;
+        revealFocus(control);
+        restoreOffset();
+      });
+    });
+  }
+
+  positionWall();
+  window.addEventListener("pagehide", () => { active = false; });
+  window.addEventListener("pageshow", () => { active = true; positionWall(); });
+  window.addEventListener("resize", positionWall);
+  viewport?.addEventListener("resize", positionWall);
+}
