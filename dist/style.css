@@ -199,7 +199,8 @@ input, .picker { display: block; width: 100%; margin-top: 0.35rem; }
   font-size: 0.875rem;
   pointer-events: none;
 }
-[aria-invalid="true"] { border-color: light-dark(#a3364b, #ff99ad); }
+[data-glasskit-preset] input[aria-invalid="true"],
+[data-glasskit-preset] select[aria-invalid="true"] { border-color: light-dark(#a3364b, #ff99ad); }
 
 .operation-row select.glass-select { padding-inline-end: 6.5rem; }
 .operation-row span { inset-inline-end: 2rem; }

@@ -498,6 +498,10 @@ async function check(name) {
     await page.fill("#available", "520000");
     assert.match(await page.textContent("#status"), /520,000 MB.*exceeds.*502,308 MB/);
     assert.equal(await page.getAttribute("#available", "aria-invalid"), "true");
+    const errorColor = await page.getAttribute("html", "data-theme") === "dark"
+      ? "rgb(255, 153, 173)" : "rgb(163, 54, 75)";
+    await page.waitForFunction(color => getComputedStyle(document.querySelector("#available")).borderTopColor === color,
+      errorColor, { timeout: 3000 });
     await audit("invalid shrink");
     assert.ok(await page.isHidden("#result-panel"));
     await page.fill("#current", "302508");
