@@ -37,10 +37,6 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --photo: url("./backgrounds/dark.webp");
-  --photo-inset: 50% auto auto 50%;
-  --photo-width: 100dvh;
-  --photo-height: 100vw;
-  --photo-transform: translate(-50%, -50%) rotate(90deg);
   --veil: linear-gradient(90deg, #10091d25, #10091d00 65%, #10091d40);
 }
 * {
@@ -60,19 +56,22 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: var(--photo-inset, 0);
-  width: var(--photo-width, auto);
-  height: var(--photo-height, auto);
-  transform: var(--photo-transform, none);
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   background: var(--veil), var(--photo) center / cover no-repeat;
 }
 main {
+  --glasskit-preset-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --action: light-dark(#004e99, #0067c0);
+  --action-hover: light-dark(#005aa9, #0072ce);
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   width: min(100%, 38rem);
   overflow-wrap: anywhere;
   margin: auto;
-  padding: 1.25rem 1rem 1.5rem;
+  padding: 1.25rem 1rem 1rem;
 }
 /* Keep wallpaper under Safari's bars while only the calculator scrolls. */
 html.ios-wall {
@@ -86,8 +85,8 @@ html.ios-wall {
   overflow: clip;
 }
 .ios-wall body::before { position: absolute; }
-.ios-wall[data-theme="dark"] body { --photo-width: var(--wall-height); }
 .ios-wall main {
+  min-height: 0;
   position: fixed;
   inset: env(safe-area-inset-top) env(safe-area-inset-right)
     max(env(safe-area-inset-bottom), var(--covered-bottom, 0px)) env(safe-area-inset-left);
@@ -119,7 +118,7 @@ header p {
   color: var(--muted);
 }
 
-button, input, select {
+button, input, select.glass-select {
   font: inherit;
   color: var(--text);
   border: 1px solid var(--control-edge);
@@ -145,11 +144,10 @@ button.theme {
   border-color: var(--edge);
   border-radius: 50%;
   color: light-dark(#8b540a, #eee0ff);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background-color: var(--glasskit-switch-tint, light-dark(rgb(255 176 32 / 26%), rgb(107 61 190 / 30%)));
   box-shadow: 0 4px 16px var(--shadow), inset 0 1px var(--reflection);
 }
-.theme:hover { background: var(--panel); }
+.theme:hover { border-color: var(--focus); }
 .theme svg {
   fill: none;
   stroke: currentColor;
@@ -169,6 +167,7 @@ button.theme {
 }
 
 .panel {
+  margin-bottom: 1rem;
   container-type: inline-size;
   padding: 1.25rem;
   border-radius: 24px;
@@ -176,7 +175,7 @@ button.theme {
 }
 
 /* Offline preview and failed CDN loads keep the local surface. */
-:where(.panel) {
+:where(.panel, .glasskit-signature) {
   background: var(--panel-highlight, none), var(--surface);
   box-shadow: var(--elevation);
   -webkit-backdrop-filter: var(--frost);
@@ -214,7 +213,7 @@ input, .picker { display: block; width: 100%; margin-top: 0.35rem; }
 }
 [aria-invalid="true"] { border-color: light-dark(#a3364b, #ff99ad); }
 
-.operation-row select { padding-inline-end: 6.5rem; }
+.operation-row select.glass-select { padding-inline-end: 6.5rem; }
 .operation-row span { inset-inline-end: 2rem; }
 .picker { position: relative; min-width: 0; }
 .picker::after {
@@ -230,11 +229,20 @@ input, .picker { display: block; width: 100%; margin-top: 0.35rem; }
   pointer-events: none;
 }
 .picker:has(select:open)::after { transform: translateY(-25%) rotate(225deg); }
-select {
+/* A centred field leaves less than half the viewport for its popup. */
+select.glass-select--popup::picker(select) {
+  max-block-size: clamp(48px, 50dvh - 42px, 420px);
+}
+@media (forced-colors: none) {
+  select { appearance: none; }
+}
+select.glass-select {
+  --gl-select-chevron: none;
+  height: auto;
   display: block;
   width: 100%;
   padding: 9px 30px 9px 11px;
-  appearance: none;
+
   cursor: pointer;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -281,63 +289,6 @@ option { color: var(--text); background: var(--panel); white-space: normal; }
 .target-entry .short-unit { font-size: .875rem; color: var(--muted); }
 .target-entry select:is(:hover, :focus-visible, :open) ~ .short-unit { color: var(--accent); }
 
-@supports (appearance: base-select) {
-  select,
-  select::picker(select) {
-    appearance: base-select;
-  }
-  select::picker-icon {
-    display: none;
-  }
-  select::picker(select) {
-    margin-block: 6px;
-    min-width: min(240px, 85vw);
-    box-sizing: border-box;
-    max-height: clamp(48px, 50dvh - 42px, 420px);
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-    position-try-order: most-block-size;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    padding: 5px;
-    border: 1px solid var(--edge);
-    border-radius: 15px;
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: var(--elevation);
-    -webkit-backdrop-filter: var(--frost);
-    backdrop-filter: var(--frost);
-  }
-  /* WebKit can report backdrop support without blurring a top-layer picker. */
-  @supports (-webkit-backdrop-filter: blur(1px)) {
-    select::picker(select) {
-      background: color-mix(in srgb, var(--panel) 94%, transparent);
-    }
-  }
-  option {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 11px 10px;
-    border-radius: 10px;
-    background: transparent;
-    font: inherit;
-    cursor: pointer;
-  }
-  option:checked {
-    color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 13%, transparent);
-  }
-  option:is(:hover, :focus-visible) {
-    background: var(--soft);
-    outline-offset: -2px;
-  }
-  option::checkmark {
-    order: 1;
-    margin-left: auto;
-  }
-}
-
 .result {
   border-top: 1px solid var(--line);
   margin-top: 1.2rem;
@@ -355,14 +306,18 @@ option { color: var(--text); background: var(--panel); white-space: normal; }
   flex-wrap: wrap;
 }
 .primary {
-  flex: 0 0 5.25em;
+  flex: 0 0 5.5em;
+  white-space: nowrap;
+  padding-inline: .6em;
   margin-inline-start: auto;
-  background: #0067c0;
-  color: white;
+  --glasskit-preset-tint: var(--action);
+  background-color: var(--glasskit-preset-tint);
   border-color: transparent;
   font-weight: 650;
 }
-.primary:hover:not(:disabled) { background: #0072ce; }
+#copy { color: white; }
+.primary:hover:not(:disabled) { --glasskit-preset-tint: var(--action-hover); }
+.primary:active:not(:disabled) { --glasskit-preset-tint: #003f82; }
 output {
   display: block;
   min-width: 0;
@@ -433,9 +388,9 @@ output {
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   body { background-image: none; }
   body::before, .panel::before { content: none; }
-  .panel.glass-card { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .panel.glass-card, footer.glass-card { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
   :root { --surface: var(--panel); --panel-highlight: none; --frost: none; }
-  select::picker(select) { background: var(--panel); }
+
   button.theme { background: var(--panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
@@ -450,9 +405,45 @@ output {
 @container (width < 15rem) {
   .fields { grid-template-columns: 1fr; }
   .operation-row span { display: none; }
-  .operation-row select { padding-inline-end: 30px; }
+  .operation-row select.glass-select { padding-inline-end: 30px; }
   .target-entry { grid-template-columns: 1fr; }
   .target-entry input { grid-area: auto; padding-inline-end: .75rem; }
   .target-entry .picker { grid-area: auto; margin: 0; }
   .primary { flex-basis: 100%; }
+}
+
+main > * { flex: none; }
+footer.glasskit-signature {
+  align-self: center;
+  margin-top: auto;
+  max-width: 100%;
+  padding: 0;
+  border-radius: 999px;
+}
+/* Low-specificity fallback for v1 and the standalone preview. */
+footer a {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding-inline: 1rem;
+  border-radius: inherit;
+  color: var(--text);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 24rem) {
+  footer a { font-size: .8rem; padding-inline: .65rem; }
+}
+footer a:focus-visible { outline-offset: -4px; }
+footer a:hover { text-decoration: underline; }
+footer svg { flex: none; width: 1.25rem; height: 1.25rem; fill: currentColor; }
+footer.glasskit-signature svg { color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  footer a:is(:hover, :focus-visible) svg { animation: nod .55s ease-in-out; }
+}
+@keyframes nod {
+  30% { transform: rotate(-12deg); }
+  65% { transform: rotate(8deg); }
 }
