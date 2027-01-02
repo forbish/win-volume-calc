@@ -182,13 +182,20 @@ async function check(name) {
     assert.equal(await page.title(), "Windows Volume Calculator");
     await page.waitForSelector("#result-panel");
     const checkGlass = async () => {
-      const styles = await page.evaluate(() => {
+      const styles = await page.evaluate(async () => {
         if (!CSS.supports("backdrop-filter: blur(20px)") ||
             matchMedia("(prefers-reduced-transparency: reduce), (forced-colors: active)").matches) return null;
         const panel = getComputedStyle(document.querySelector(".panel"));
+        const header = getComputedStyle(document.querySelector("header.glass-card.glass-card--glow"));
+        const controls = [...document.querySelectorAll("input, select")];
+        await Promise.all(controls.flatMap(el => el.getAnimations().map(animation => animation.finished)));
+        const fields = controls.map(el => getComputedStyle(el).borderTopLeftRadius);
         const picker = CSS.supports("appearance: base-select")
           ? getComputedStyle(document.querySelector("#filesystem"), "::picker(select)") : null;
         return {
+          header: header.backdropFilter,
+          fields,
+          radius: panel.getPropertyValue("--gl-radius-input").trim(),
           blur: panel.backdropFilter,
           highlight: panel.backgroundImage,
           menu: picker?.overflowY,
@@ -196,6 +203,8 @@ async function check(name) {
         };
       });
       if (!styles) return;
+      assert.match(styles.header, /blur/);
+      assert.deepEqual([...new Set(styles.fields)], [styles.radius]);
       assert.match(styles.blur, /blur/);
       assert.match(styles.highlight, /linear-gradient/);
       if (styles.menu) assert.equal(styles.menu, "auto");
@@ -387,8 +396,8 @@ async function check(name) {
       return getComputedStyle(el).backgroundColor;
     });
     for (const [theme, normal, hover] of [
-      ["dark", "rgb(0, 103, 192)", "rgb(0, 114, 206)"],
-      ["light", "rgb(0, 78, 153)", "rgb(0, 90, 169)"],
+      ["dark", "rgba(0, 103, 192, 0.36)", "rgba(0, 114, 206, 0.44)"],
+      ["light", "rgba(0, 103, 192, 0.3)", "rgba(0, 114, 206, 0.38)"],
     ]) {
       if (await page.getAttribute("html", "data-theme") !== theme) await page.click("#theme");
       await page.mouse.move(0, 0);

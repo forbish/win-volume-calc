@@ -9,13 +9,13 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; style-src-elem 'self' https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css;">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css"
     integrity="sha384-/bjfObRDYEIxwA7tFV+e7+pP0sJmrkKaLrBJDJwKKvDDBDPIHFc/YNC2XwYnmk1H" crossorigin="anonymous" referrerpolicy="no-referrer">
-  <link rel="stylesheet" href="./style.css?v=ddb94994e91e">
+  <link rel="stylesheet" href="./style.css?v=81fe80e7197e">
   <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg">
   <script type="module" src="./app.mjs?v=e7cc883eb815"></script>
 </head>
 <body>
 <main class="glasskit-scrollbar" data-glasskit-preset>
-<header>
+<header class="glass-card glass-card--glow">
   <button class="theme glass-pill glasskit-theme-switch" id="theme" type="button" aria-label="Switch appearance">
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
       <g class="sun">
@@ -61,7 +61,7 @@
   <div>
     <label for="amount">Target volume capacity</label>
     <div class="target-entry">
-      <input id="amount" inputmode="decimal" value="1" autocomplete="off">
+      <input class="glass-input" id="amount" inputmode="decimal" value="1" autocomplete="off">
       <div class="picker">
         <select class="glass-select glass-select--popup" id="unit" aria-label="Target capacity unit">
           <option value="MB">Megabytes (MB)</option>
@@ -76,13 +76,13 @@
     <div class="fields" id="shrink-fields" hidden>
       <label for="current"><span id="current-label">Total size before shrink</span>
         <span class="unit-field">
-          <input id="current" inputmode="numeric" autocomplete="off">
+          <input class="glass-input" id="current" inputmode="numeric" autocomplete="off">
           <span>MB</span>
         </span>
       </label>
       <label for="available">Available shrink space
         <span class="unit-field">
-          <input id="available" inputmode="numeric" autocomplete="off">
+          <input class="glass-input" id="available" inputmode="numeric" autocomplete="off">
           <span>MB</span>
         </span>
       </label>
@@ -90,7 +90,7 @@
     <div id="capacity-field">
       <label for="capacity-bytes">Current capacity</label>
       <div class="target-entry">
-        <input id="capacity-bytes" inputmode="numeric" autocomplete="off">
+        <input class="glass-input" id="capacity-bytes" inputmode="numeric" autocomplete="off">
         <div class="picker">
           <select class="glass-select glass-select--popup" id="capacity-unit" aria-label="Current capacity unit">
             <option value="B">Bytes (B)</option>
@@ -108,7 +108,7 @@
     <h2 id="result-heading">Disk Management</h2>
     <div class="result-value">
       <output id="result" aria-labelledby="result-heading" aria-atomic="true">—</output>
-      <button class="primary glass-btn glass-btn--secondary" id="copy" type="button" aria-live="polite" disabled>Copy</button>
+      <button class="primary glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="copy" type="button" aria-live="polite" disabled>Copy</button>
     </div>
     <div class="preview" role="group" aria-label="Example volume in This PC" id="drive-preview" hidden>
       <div class="drive-selection">
