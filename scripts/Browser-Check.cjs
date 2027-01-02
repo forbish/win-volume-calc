@@ -194,6 +194,9 @@ async function check(name) {
           ? getComputedStyle(document.querySelector("#filesystem"), "::picker(select)") : null;
         return {
           header: header.backdropFilter,
+          cardRadius: panel.getPropertyValue("--gl-radius-card").trim(),
+          corners: [header.borderRadius, panel.borderRadius],
+          pill: getComputedStyle(document.querySelector("footer")).borderRadius,
           fields,
           radius: panel.getPropertyValue("--gl-radius-input").trim(),
           blur: panel.backdropFilter,
@@ -204,6 +207,8 @@ async function check(name) {
       });
       if (!styles) return;
       assert.match(styles.header, /blur/);
+      assert.deepEqual(styles.corners, [styles.cardRadius, styles.cardRadius]);
+      assert.equal(styles.pill, "999px");
       assert.deepEqual([...new Set(styles.fields)], [styles.radius]);
       assert.match(styles.blur, /blur/);
       assert.match(styles.highlight, /linear-gradient/);
