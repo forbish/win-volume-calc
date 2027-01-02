@@ -16,7 +16,18 @@ async function checkWallpaper(browser) {
     const supports = CSS.supports.bind(CSS);
     CSS.supports = (...args) => args[0] === "-webkit-touch-callout" || supports(...args);
   });
+  // Desktop engines report zero safe-area insets, even in mobile emulation.
+  const insets = { top: 47, right: 12, bottom: 34, left: 16 };
+  const css = require("node:fs").readFileSync(require.resolve("../dist/style.css"), "utf8")
+    .replace(/env\(safe-area-inset-(\w+)\)/g, (_, edge) => insets[edge] + "px");
+  await page.route("**/style.css*", route => route.fulfill({ contentType: "text/css", body: css }));
   await page.goto(base + "/?standalone");
+  const bounds = await page.locator("main").boundingBox();
+  assert.equal(bounds.y, insets.top);
+  assert.equal(bounds.x, insets.left);
+  assert.equal(bounds.width, 390 - insets.left - insets.right);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).paddingBottom), "34px");
+  await page.unroute("**/style.css*");
   assert.equal(await page.locator(".ios-wall").count(), 0);
   await page.goto(base + "/?zoom");
   assert.deepEqual(await page.evaluate(() => {

@@ -53,6 +53,10 @@ body {
   isolation: isolate;
   background: var(--bg) var(--backdrop) center / cover fixed;
 }
+:root:not(.ios-wall) body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 body::before {
   content: "";
   position: fixed;
