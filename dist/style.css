@@ -86,7 +86,7 @@ html.ios-wall {
 .ios-wall main {
   position: fixed;
   inset: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+    max(env(safe-area-inset-bottom), var(--covered-bottom, 0px)) env(safe-area-inset-left);
   width: auto;
   max-width: 38rem;
   overflow-y: auto;

@@ -249,7 +249,7 @@ if (window === window.top && navigator.maxTouchPoints > 0 &&
     // Include the 2px focus outline and its 3px offset.
     const above = field.top - 5 - Math.max(bounds.top, top);
     const below = field.bottom + 5 - Math.min(bounds.bottom, top + (viewport?.height ?? innerHeight));
-    if (above < 0 || below > 0) main.scrollTop += above < 0 ? above : below;
+    if (above < 0 || below > 0) main.scrollTop += above < 0 ? Math.floor(above) : Math.ceil(below);
   }
 
   function restoreOffset() {
@@ -265,6 +265,9 @@ if (window === window.top && navigator.maxTouchPoints > 0 &&
       root.classList.remove("ios-wall");
       return;
     }
+    // A software keyboard can cover the fixed pane without resizing the layout.
+    const covered = viewport ? Math.max(0, innerHeight - viewport.offsetTop - viewport.height) : 0;
+    main.style.setProperty("--covered-bottom", covered + "px");
     restoreOffset();
     const control = document.activeElement;
     cancelAnimationFrame(frame);

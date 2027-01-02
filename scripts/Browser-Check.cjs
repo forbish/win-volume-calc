@@ -73,6 +73,22 @@ async function checkWallpaper(browser) {
       const box = await page.locator("#available:focus-visible").boundingBox();
       assert.ok(box.y >= 4.5 && box.y + box.height <= height - 4.5);
     }
+    // The keyboard can shrink only the visual viewport, leaving the layout at 844px.
+    await pane.evaluate(el => {
+      el.scrollTop = el.scrollHeight;
+      Object.defineProperty(visualViewport, "height", { configurable: true, value: 500 });
+      visualViewport.dispatchEvent(new Event("resize"));
+    });
+    await settle();
+    const field = await page.locator("#available:focus-visible").boundingBox();
+    assert.ok(field.y >= 5 && field.y + field.height + 5 <= 500);
+    assert.equal(await offset(), 96);
+    await page.evaluate(() => {
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event("resize"));
+    });
+    await settle();
+    assert.equal(await pane.evaluate(el => el.clientHeight), 844);
     // Simulate a late viewport reset after the first resize frame.
     await page.evaluate(() => {
       dispatchEvent(new Event("resize"));
